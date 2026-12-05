@@ -11,7 +11,7 @@ export default function ShelfPage() {
     <>
       <h1 className="page-title">{s.shelfTitle}</h1>
       <section className="books">
-        {books.map((b) => (<div key={b.id}><div className="book-cover">♡</div><p className="book-title">{b.title}</p></div>))}
+        {books.map((b) => (<div key={b.id}><div className="book-cover">{b.cover ? <img src={b.cover} alt={b.title} /> : '♡'}</div><p className="book-title">{b.title}</p></div>))}
       </section>
       {!books.length && <p className="note">chưa có truyện nào, hãy tạo truyện trong Novel Library.</p>}
     </>

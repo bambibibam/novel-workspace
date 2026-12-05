@@ -5,16 +5,23 @@ const KEY = 'novel-workspace-settings' // tên ngăn lưu trong trình duyệt
 const Ctx = createContext(null)
 export const useSettings = () => useContext(Ctx)
 
+// Giá trị mặc định CŨ: nếu trình duyệt còn lưu đúng các giá trị này (do bản trước lưu cả mặc định), bỏ đi để dùng mặc định mới.
+const OLD_DEFAULTS = { brand: ['♡ lin’s garden', 'THƯ VIỆN CỦA BAMBI'], eyebrow: ['WELCOME TO MY LITTLE GARDEN', ''], heroTitle: ['hello, i’m lin'], enterButton: ['enter the garden →'] }
 function load() {
-  try { return { ...defaultSettings, ...JSON.parse(localStorage.getItem(KEY) || '{}') } }
-  catch { return defaultSettings }
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || '{}')
+    Object.keys(OLD_DEFAULTS).forEach((k) => { if (OLD_DEFAULTS[k].includes(saved[k])) delete saved[k] })
+    return { ...defaultSettings, ...saved }
+  } catch { return defaultSettings }
 }
 
 // Giữ và tự lưu các tùy chỉnh giao diện; áp font cho toàn trang.
 export function SettingsProvider({ children }) {
   const [settings, setSettings] = useState(load)
   useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(settings)) } catch { /* bỏ qua */ }
+    // Chỉ lưu những mục KHÁC mặc định, nhờ đó khi mặc định đổi ở bản cập nhật, các mục bạn chưa tự sửa sẽ tự đổi theo.
+    const changed = Object.fromEntries(Object.entries(settings).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(defaultSettings[k])))
+    try { localStorage.setItem(KEY, JSON.stringify(changed)) } catch { /* bỏ qua */ }
     const custom = settings.fontCustom.trim()
     document.documentElement.style.setProperty('--font', custom ? `'${custom}', ${settings.font}` : settings.font)
   }, [settings])

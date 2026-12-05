@@ -3,11 +3,13 @@ import RichEditor from '../components/library/RichEditor.jsx'
 import { docxToHtml } from '../services/docx.js'
 import { loadLibIndex, saveLibIndex, loadBook, saveBook, deleteBook, newBook } from '../services/libraryStore.js'
 import { buildEpub, downloadBlob } from '../services/epub.js'
+import { buildDocx } from '../services/docxExport.js'
 import TypographyPanel from '../components/common/TypographyPanel.jsx'
 import { useSettings } from '../context/SettingsContext.jsx'
 import { useFonts } from '../context/FontsContext.jsx'
 import { getFontData } from '../services/fontStore.js'
 import { typoVars } from '../utils/typography.js'
+import { shrinkImage, coverThumb } from '../utils/image.js'
 import { uid } from '../services/deskStore.js'
 
 const hasText = (html) => html.replace(/<(?!img)[^>]+>/g, '').trim() !== '' || /<img/.test(html)
@@ -29,6 +31,7 @@ export default function NovelLibraryPage() {
   const bookRef = useRef(null)
   const timer = useRef(null), pending = useRef(false), hTimer = useRef(null)
   const fileInput = useRef(null)
+  const coverInput = useRef(null)
 
   const tell = (m) => { setNotice(m); setTimeout(() => setNotice(''), 4000) }
 
@@ -73,6 +76,23 @@ export default function NovelLibraryPage() {
   const setInfo = (field, value) => {
     update({ [field]: value })
     if (field === 'title') { const idx = list.map((x) => (x.id === book.id ? { ...x, title: value } : x)); setList(idx); saveLibIndex(idx) }
+  }
+
+  // ---- Ảnh bìa: bản đầy đủ lưu trong sách (dùng khi xuất), bản thu nhỏ 3:4 lưu ở danh sách để kệ sách tải nhanh ----
+  const pickCover = async (e) => {
+    const file = e.target.files[0]; e.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) { tell('Hãy chọn một file ảnh.'); return }
+    try {
+      const [full, thumb] = await Promise.all([shrinkImage(file, 1200), coverThumb(file)])
+      update({ cover: full })
+      const idx = list.map((x) => (x.id === book.id ? { ...x, cover: thumb } : x)); setList(idx); saveLibIndex(idx)
+    } catch (x) { tell('Không tải được ảnh bìa: ' + x.message) }
+  }
+  const removeCover = () => {
+    if (!window.confirm('Xóa ảnh bìa của truyện này?')) return
+    update({ cover: '' })
+    const idx = list.map((x) => (x.id === book.id ? { ...x, cover: undefined } : x)); setList(idx); saveLibIndex(idx)
   }
 
   // ---- File DOCX: nhập, sắp xếp, xóa, gộp ----
@@ -121,6 +141,18 @@ export default function NovelLibraryPage() {
     setBusy(false)
   }
 
+  // ---- Xuất Word (.docx) ----
+  const exportDocx = async () => {
+    await flush(); setBusy(true)
+    try {
+      const b = bookRef.current
+      const { blob, skipped } = await buildDocx(b, { typo: settings.typo.lib })
+      downloadBlob(blob, (b.title.replace(/[\\/:*?"<>|]+/g, '').trim() || 'truyen') + '.docx')
+      tell('Đã xuất file Word.' + (skipped ? ` ${skipped} ảnh không nhúng được nên đã bị bỏ.` : ''))
+    } catch (e) { tell('Xuất Word thất bại: ' + e.message) }
+    setBusy(false)
+  }
+
   if (!list || !book) return <p className="note">đang tải dữ liệu…</p>
   const label = { dirty: '● chưa lưu', saving: '… đang lưu', saved: '✓ đã lưu', error: '⚠ lưu lỗi' }[status]
   return (
@@ -149,13 +181,25 @@ export default function NovelLibraryPage() {
         </section>
         <section className="panel">
           <h3>thông tin sách</h3>
+          <div className="cover-edit">
+            <div className="book-cover small">{book.cover ? <img src={book.cover} alt="ảnh bìa" /> : '♡'}</div>
+            <div className="cover-buttons">
+              <button className="btn small" onClick={() => coverInput.current.click()}>{book.cover ? 'đổi ảnh bìa' : 'tải ảnh bìa'}</button>
+              {book.cover && <button className="btn small ghost" onClick={removeCover}>xóa bìa</button>}
+              <span className="note-inline">tỉ lệ 3:4. Ảnh khác tỉ lệ sẽ được cắt giữa khi hiện trên kệ sách.</span>
+            </div>
+            <input ref={coverInput} type="file" accept="image/*" hidden onChange={pickCover} />
+          </div>
           <label>Tên truyện<input value={book.title} onChange={(e) => setInfo('title', e.target.value)} /></label>
           <label>Tác giả<input value={book.author} onChange={(e) => setInfo('author', e.target.value)} /></label>
           <label>Giới thiệu<textarea rows="4" value={book.description} onChange={(e) => setInfo('description', e.target.value)} /></label>
           <label className="check"><input type="checkbox" disabled={!settings.typo.lib.font} checked={!!settings.typo.lib.embed && !!settings.typo.lib.font}
             onChange={(e) => updateSettings('typo', { ...settings.typo, lib: { ...settings.typo.lib, embed: e.target.checked } })} /> nhúng font vào EPUB</label>
           <p className="note-inline">{settings.typo.lib.font ? 'Chỉ nhúng khi giấy phép font cho phép. Kindle có thể bỏ qua font nhúng.' : 'Chọn font riêng ở "font & chữ" để bật nhúng font.'}</p>
-          <button className="btn small" disabled={busy} onClick={exportEpub}>xuất EPUB</button>
+          <div className="export-row">
+            <button className="btn small" disabled={busy} onClick={exportEpub}>xuất EPUB</button>
+            <button className="btn small" disabled={busy} onClick={exportDocx}>xuất Word</button>
+          </div>
         </section>
         <section className="panel">
           <h3>mục lục (heading)</h3>

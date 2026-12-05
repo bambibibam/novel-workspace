@@ -87,6 +87,19 @@ export async function buildEpub(book, opts = {}) {
     css = `@font-face { font-family: "BookFont"; src: url(fonts/book-font.${opts.font.ext}); }\nbody { font-family: "BookFont", serif; }\n` + css
   }
   zip.file('OEBPS/style.css', css)
+
+  // Ảnh bìa (nếu có): file ảnh đánh dấu cover-image + một trang bìa đặt đầu sách
+  let cover = null
+  if (book.cover) {
+    const ci = book.cover.indexOf(';base64,')
+    const ctype = book.cover.slice(5, ci)
+    const cext = EXT[ctype]
+    if (cext && cext !== 'svg') {
+      cover = { ext: cext, type: cext === 'jpg' ? 'image/jpeg' : ctype }
+      zip.file('OEBPS/images/cover.' + cext, book.cover.slice(ci + 8), { base64: true })
+      zip.file('OEBPS/cover.xhtml', page('Bìa', `<div style="text-align:center"><img src="images/cover.${cext}" alt="Bìa" style="max-width:100%;max-height:100%"/></div>`))
+    }
+  }
   const desc = book.description ? `<p>${esc(book.description)}</p>` : ''
   zip.file('OEBPS/title.xhtml', page(title, `<div class="title-page"><p class="bt">${esc(title)}</p>${book.author ? `<p class="ba">${esc(book.author)}</p>` : ''}${desc}</div>`))
   sections.forEach((s) => zip.file('OEBPS/' + s.file, page(s.title || title, s.html)))
@@ -105,14 +118,15 @@ export async function buildEpub(book, opts = {}) {
     '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>',
     '<item id="css" href="style.css" media-type="text/css"/>',
     '<item id="title" href="title.xhtml" media-type="application/xhtml+xml"/>',
+    ...(cover ? [`<item id="cover-image" href="images/cover.${cover.ext}" media-type="${cover.type}" properties="cover-image"/>`, '<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>'] : []),
     ...sections.map((s, k) => `<item id="c${k + 1}" href="${s.file}" media-type="application/xhtml+xml"/>`),
     ...(opts.font ? [`<item id="bookfont" href="fonts/book-font.${opts.font.ext}" media-type="${FONT_MIME[opts.font.ext]}"/>`] : []),
     ...images.map((im) => `<item id="${im.id}" href="${im.href}" media-type="${im.type}"/>`),
   ].join('')
-  const spine = ['<itemref idref="title"/>', ...sections.map((_, k) => `<itemref idref="c${k + 1}"/>`)].join('')
+  const spine = [...(cover ? ['<itemref idref="cover"/>'] : []), '<itemref idref="title"/>', ...sections.map((_, k) => `<itemref idref="c${k + 1}"/>`)].join('')
   zip.file('OEBPS/content.opf', `<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">
-<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${uuid}</dc:identifier><dc:title>${esc(title)}</dc:title>${book.author ? `<dc:creator>${esc(book.author)}</dc:creator>` : ''}<dc:language>vi</dc:language>${book.description ? `<dc:description>${esc(book.description)}</dc:description>` : ''}<meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</meta></metadata>
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${uuid}</dc:identifier><dc:title>${esc(title)}</dc:title>${book.author ? `<dc:creator>${esc(book.author)}</dc:creator>` : ''}<dc:language>vi</dc:language>${cover ? '<meta name="cover" content="cover-image"/>' : ''}${book.description ? `<dc:description>${esc(book.description)}</dc:description>` : ''}<meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</meta></metadata>
 <manifest>${manifest}</manifest><spine toc="ncx">${spine}</spine></package>`)
 
   const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/epub+zip' })

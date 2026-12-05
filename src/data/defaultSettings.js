@@ -1,12 +1,12 @@
 // Giá trị mặc định của mọi dòng chữ có thể tùy chỉnh. Muốn thêm ô tùy chỉnh mới: thêm vào đây và vào FIELDS.
 export const defaultSettings = {
-  brand: '♡ lin’s garden',
+  brand: 'thư viện',
   navHome: 'trang chủ', navLibrary: 'novel library', navDeskZh: 'translation desk (trung)', navDeskEn: 'translation desk (anh)', navShelf: 'kệ sách',
-  eyebrow: 'WELCOME TO MY LITTLE GARDEN',
-  heroTitle: 'hello, i’m lin',
+  eyebrow: 'THƯ VIỆN CỦA BAMBI',
+  heroTitle: 'bambibibam',
   heroIntro: 'giới thiệu....',
   tag1: 'hashtag #1', tag2: 'hashtag #2', tag3: 'hashtag #3',
-  enterButton: 'enter the garden →',
+  enterButton: 'kệ sách',
   card1Title: 'novel library', card1Link: 'mở kho truyện →',
   card2Title: 'translation desk (trung)', card2Link: 'mở bàn dịch →',
   card3Title: 'translation desk (anh)', card3Link: 'mở bàn dịch →',
