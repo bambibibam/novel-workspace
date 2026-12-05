@@ -50,7 +50,7 @@ export default function NovelLibraryPage() {
   useEffect(() => {
     (async () => {
       let idx = await loadLibIndex()
-      if (!idx.length) { const b = newBook(uid(), 'Truyện mới'); await saveBook(b); idx = [{ id: b.id, title: b.title }]; await saveLibIndex(idx) }
+      if (!idx.length) { const b = newBook(uid(), 'truyện mới'); await saveBook(b); idx = [{ id: b.id, title: b.title }]; await saveLibIndex(idx) }
       setList(idx); show(await loadBook(idx[0].id))
     })()
   }, [])
@@ -70,7 +70,7 @@ export default function NovelLibraryPage() {
     if (!window.confirm(`Xóa truyện "${book.title}" cùng toàn bộ file và nội dung? Không thể hoàn tác.`)) return
     cancelSave(); await deleteBook(book.id)
     let idx = list.filter((x) => x.id !== book.id)
-    if (!idx.length) { const b = newBook(uid(), 'Truyện mới'); await saveBook(b); idx = [{ id: b.id, title: b.title }] }
+    if (!idx.length) { const b = newBook(uid(), 'truyện mới'); await saveBook(b); idx = [{ id: b.id, title: b.title }] }
     setList(idx); await saveLibIndex(idx); show(await loadBook(idx[0].id))
   }
   const setInfo = (field, value) => {
@@ -148,8 +148,8 @@ export default function NovelLibraryPage() {
       const b = bookRef.current
       const { blob, skipped } = await buildDocx(b, { typo: settings.typo.lib })
       downloadBlob(blob, (b.title.replace(/[\\/:*?"<>|]+/g, '').trim() || 'truyen') + '.docx')
-      tell('Đã xuất file Word.' + (skipped ? ` ${skipped} ảnh không nhúng được nên đã bị bỏ.` : ''))
-    } catch (e) { tell('Xuất Word thất bại: ' + e.message) }
+      tell('Đã xuất file DOCX.' + (skipped ? ` ${skipped} ảnh không nhúng được nên đã bị bỏ.` : ''))
+    } catch (e) { tell('Xuất DOCX thất bại: ' + e.message) }
     setBusy(false)
   }
 
@@ -190,15 +190,15 @@ export default function NovelLibraryPage() {
             </div>
             <input ref={coverInput} type="file" accept="image/*" hidden onChange={pickCover} />
           </div>
-          <label>Tên truyện<input value={book.title} onChange={(e) => setInfo('title', e.target.value)} /></label>
-          <label>Tác giả<input value={book.author} onChange={(e) => setInfo('author', e.target.value)} /></label>
-          <label>Giới thiệu<textarea rows="4" value={book.description} onChange={(e) => setInfo('description', e.target.value)} /></label>
+          <label>tên truyện<input value={book.title} onChange={(e) => setInfo('title', e.target.value)} /></label>
+          <label>tác giả<input value={book.author} onChange={(e) => setInfo('author', e.target.value)} /></label>
+          <label>giới thiệu<textarea rows="4" value={book.description} onChange={(e) => setInfo('description', e.target.value)} /></label>
           <label className="check"><input type="checkbox" disabled={!settings.typo.lib.font} checked={!!settings.typo.lib.embed && !!settings.typo.lib.font}
             onChange={(e) => updateSettings('typo', { ...settings.typo, lib: { ...settings.typo.lib, embed: e.target.checked } })} /> nhúng font vào EPUB</label>
-          <p className="note-inline">{settings.typo.lib.font ? 'Chỉ nhúng khi giấy phép font cho phép. Kindle có thể bỏ qua font nhúng.' : 'Chọn font riêng ở "font & chữ" để bật nhúng font.'}</p>
+          <p className="note-inline">{settings.typo.lib.font ? 'Chỉ nhúng khi giấy phép font cho phép. Kindle có thể bỏ qua font nhúng.' : 'chọn font riêng ở "font & chữ" để bật nhúng font.'}</p>
           <div className="export-row">
             <button className="btn small" disabled={busy} onClick={exportEpub}>xuất EPUB</button>
-            <button className="btn small" disabled={busy} onClick={exportDocx}>xuất Word</button>
+            <button className="btn small" disabled={busy} onClick={exportDocx}>xuất DOCX</button>
           </div>
         </section>
         <section className="panel">
@@ -206,7 +206,7 @@ export default function NovelLibraryPage() {
           <ul className="toc">
             {headings.map((h, i) => (<li key={i} className={'lv' + h.level}>{h.text}</li>))}
           </ul>
-          {!headings.length && <p className="note-inline">chưa có heading. Chọn một dòng trong khung soạn thảo rồi bấm H1 hoặc H2.</p>}
+          {!headings.length && <p className="note-inline">chưa có heading. chọn một dòng trong khung soạn thảo rồi bấm H1 hoặc H2.</p>}
         </section>
       </div>
       <RichEditor key={book.id + ':' + editorKey} initialHtml={book.content} onChange={onEditorChange} />

@@ -11,7 +11,7 @@ export const defaultSettings = {
   card2Title: 'translation desk (trung)', card2Link: 'mở bàn dịch →',
   card3Title: 'translation desk (anh)', card3Link: 'mở bàn dịch →',
   shelfTitle: '✦ kệ sách ✦',
-  font: "Georgia, 'Times New Roman', serif", // font có sẵn trong máy
+  font: "'Palatino Linotype', Palatino, serif", // font có sẵn trong máy
   fontCustom: '',                            // tên font riêng (nếu có)
   // Font & chữ cho từng vùng. font: '' = mặc định, còn lại là id font đã tải lên.
   typo: {
@@ -37,13 +37,10 @@ export const FIELDS = [
 ]
 
 export const FONT_CHOICES = [
-  ['Garamond Premier Pro (serif)', "'Garamond Premr Pro', 'Adobe Garamond Pro', Garamond, serif"],
-  ['Georgia (serif)', "Georgia, 'Times New Roman', serif"],
   ['Palatino (serif)', "'Palatino Linotype', Palatino, serif"],
   ['Times New Roman (serif)', "'Times New Roman', Times, serif"],
   ['Arial (sans)', 'Arial, Helvetica, sans-serif'],
   ['Tahoma (sans)', 'Tahoma, Verdana, sans-serif'],
-  ['Trebuchet MS (sans)', "'Trebuchet MS', sans-serif"],
   ['Verdana (sans)', 'Verdana, sans-serif'],
   ['Courier New (mono)', "'Courier New', monospace"],
 ]
