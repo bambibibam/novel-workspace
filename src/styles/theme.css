@@ -1,0 +1,13 @@
+/* TẤT CẢ màu nằm ở đây (palette: Soft Linen / Warm Silver / Dusty Olive / Dusk Blue / Charcoal Blue). */
+:root {
+  --linen: #eeeae0;        /* nền khung chính */
+  --linen-light: #f7f4ec;
+  --silver: #cac6c2;       /* nền ngoài, viền nhạt */
+  --silver-soft: #e3dfd6;
+  --olive: #697247;
+  --olive-soft: #e2e5d3;
+  --blue: #304b7b;
+  --charcoal: #242a34;     /* màu chữ */
+  /* --font được đặt tự động từ phần Tùy chỉnh */
+  --font: Georgia, 'Times New Roman', serif;
+}
