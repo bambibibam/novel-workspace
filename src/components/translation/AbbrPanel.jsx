@@ -35,7 +35,7 @@ export default function AbbrPanel({ books, curBook, onClose }) {
     <div className="modal-bg" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h2>gõ tắt (ô DỊCH)</h2>
-        <p className="note-inline">Mỗi truyện có bộ gõ tắt riêng. Gõ chữ tắt rồi bấm Space trong ô DỊCH, ví dụ "htt" + Space → "Hà Thiếu Trinh".</p>
+        <p className="note-inline">Mỗi truyện có bộ gõ tắt riêng. Gõ chữ tắt rồi bấm Space, dấu câu (. , ; : ! ?) hoặc dấu ngoặc/ngoặc kép trong ô DỊCH, ví dụ "htt" + Space hoặc "htt," → "Hà Thiếu Trinh" / "Hà Thiếu Trinh,".</p>
         <label>truyện
           <select value={bookId || ''} onChange={(e) => pick(e.target.value)}>
             {books.map((b) => <option key={b.id} value={b.id}>{b.title}{count(b.id) ? ` · ${count(b.id)} mục` : ' · chưa có'}</option>)}
