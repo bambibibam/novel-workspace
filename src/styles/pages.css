@@ -1,17 +1,17 @@
-.hero { display: flex; gap: 40px; align-items: center; padding: 36px; border: 2px dashed var(--c-accent); border-radius: 28px; background: linear-gradient(135deg, var(--c-soft), var(--c-alt)); }
-.hero-photo { width: 240px; height: 240px; flex: none; border-radius: 22px; border: 3px solid var(--c-accent); box-shadow: 8px 8px 0 var(--c-shadow); background: var(--c-soft); display: grid; place-items: center; text-align: center; font-style: italic; }
+.hero { display: flex; gap: 40px; align-items: center; padding: 36px; border: 2px dashed var(--c-accent); border-radius: 28px; color: var(--t-soft); background: linear-gradient(135deg, var(--c-soft), var(--c-grad-b)); }
+.hero-photo { width: 240px; height: 240px; flex: none; border-radius: 22px; border: 3px solid var(--c-accent); box-shadow: 8px 8px 0 var(--c-shadow); color: var(--t-soft); background: var(--c-soft); display: grid; place-items: center; text-align: center; font-style: italic; }
 .eyebrow { font-size: 12px; letter-spacing: .25em; color: var(--ink-accent2); }
 .hero-title { font-size: 54px; font-style: italic; margin: 8px 0; font-weight: 400; }
 .tags { display: flex; gap: 10px; margin: 16px 0 22px; }
-.tag { padding: 5px 16px; border: 1px solid var(--c-accent); border-radius: 999px; background: var(--c-surface); font-size: 13px; }
-.tag.green { border-color: var(--c-accent2); background: var(--c-alt); }
+.tag { padding: 5px 16px; border: 1px solid var(--c-accent); border-radius: 999px; color: var(--t-surface); background: var(--c-surface); font-size: 13px; }
+.tag.green { border-color: var(--c-accent2); color: var(--t-alt); background: var(--c-alt); }
 .cards { display: grid; gap: 24px; margin-top: 32px; }
 .cards.two { grid-template-columns: 1fr 1fr; }
 .card { padding: 24px 28px; background: var(--c-frame); border: 1px solid var(--c-accent); box-shadow: 5px 5px 0 var(--c-shadow); }
-.card.green { background: var(--c-alt); border-color: var(--c-accent2); box-shadow: 5px 5px 0 var(--c-shadow2); }
+.card.green { color: var(--t-alt); background: var(--c-alt); border-color: var(--c-accent2); box-shadow: 5px 5px 0 var(--c-shadow2); }
 .card h2 { font-style: italic; font-weight: 400; font-size: 28px; margin: 0 0 12px; }
 .link { color: var(--ink-accent); text-decoration: underline; font-size: 14px; cursor: pointer; }
-.card.green .link { color: var(--ink-accent2); }
+.card.green .link { color: var(--t-alt); }
 .divider { text-align: center; margin: 40px 0 0; border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); padding: 18px; font-size: 26px; font-style: italic; }
 
 .page-title { font-style: italic; font-weight: 400; font-size: 40px; margin: 0; text-align: center; }

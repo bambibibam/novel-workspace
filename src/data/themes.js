@@ -1,6 +1,7 @@
 import { contrast, luminance, mix, normHex, rgba } from '../utils/color.js'
 
-// ====== TẤT CẢ MÀU CỦA WEB nằm ở đây: 11 "vai trò" màu. Mỗi theme chỉ là một bộ 11 mã hex. ======
+// ====== TẤT CẢ MÀU CỦA WEB nằm ở đây: 11 "vai trò" màu. Mỗi theme có sẵn là một bộ 11 mã hex đã chỉnh tay. ======
+// Riêng chế độ Custom chỉ cần 5 màu (CUSTOM_ROLES); 6 màu còn lại web tự pha đậm/nhạt từ 5 màu đó (xem deriveColors).
 // Màu chữ trên từng loại nền KHÔNG cần chọn: web tự tính (xem themeVars) để nền tối luôn có chữ sáng, nền sáng có chữ tối.
 export const ROLES = [
   ['page', 'Nền ngoài cùng (quanh khung)', 'phần nền bao quanh khung chính'],
@@ -14,6 +15,15 @@ export const ROLES = [
   ['accent2', 'Màu nhấn phụ', 'viền thẻ 2, dòng chữ nhỏ phía trên'],
   ['text', 'Màu chữ', 'màu chữ ưu tiên (tự đổi nếu nền quá khó đọc)'],
   ['line', 'Màu viền nhạt', 'đường kẻ, viền ô, viền bảng'],
+]
+
+// 5 màu người dùng tự chọn ở chế độ Custom
+export const CUSTOM_ROLES = [
+  ['page', 'Nền ngoài cùng', 'phần nền bao quanh khung chính'],
+  ['frame', 'Nền khung chính', 'nền của cả trang web'],
+  ['soft', 'Nền phụ 1', 'ô DỊCH, thanh điều hướng, khối chào, hashtag 1'],
+  ['alt', 'Nền phụ 2', 'ô QT, thẻ thứ 2, hashtag 2, khối chào'],
+  ['accent', 'Màu nhấn', 'viền, nút bấm, liên kết, tiêu đề nhỏ'],
 ]
 
 export const THEMES = [
@@ -40,17 +50,44 @@ export const THEMES = [
 ]
 export const DEFAULT_COLORS = THEMES[0].colors
 
+// Đẩy màu `col` về phía đậm hơn (nền sáng) hoặc nhạt hơn (nền tối), giữ nguyên sắc, cho tới khi đủ tương phản `min` với mọi nền trong `bgs`.
+function readable(col, bgs, min, dark) {
+  const end = dark ? '#ffffff' : '#000000'
+  for (let i = 0; i <= 10; i++) {
+    const c = mix(col, end, 1 - i / 10) // i = 0: giữ nguyên màu gốc
+    if (Math.min(...bgs.map((b) => contrast(b, c))) >= min) return c
+  }
+  return end
+}
+
+// 5 màu (page, frame, soft, alt, accent) → đủ 11 màu. Các màu thiếu được pha từ 5 màu này:
+//  surface/field = nền khung nhạt dần về phía trắng (nền tối thì đậm dần về phía đen), btn = màu nhấn,
+//  accent2 = pha giữa màu nhấn và nền phụ 2, line = pha giữa nền phụ 1 và màu nhấn,
+//  text = màu nhấn được làm đậm (hoặc nhạt, nếu nền tối) cho tới khi dễ đọc trên nền khung.
+export function deriveColors(i) {
+  const { page, frame, soft, alt, accent } = i
+  const dark = luminance(frame) < 0.18
+  const pale = dark ? '#000000' : '#ffffff'
+  const surface = mix(frame, pale, 0.6), field = mix(frame, pale, 0.2)
+  return {
+    page, frame, surface, field, soft, alt, btn: accent, accent,
+    accent2: mix(accent, alt, 0.55),
+    text: readable(accent, [frame, surface, field], 7, dark),
+    line: mix(soft, accent, 0.7),
+  }
+}
+
 // Lấy bộ màu đang dùng (theme có sẵn hoặc custom). Mã custom sai định dạng thì lấy màu mặc định của vai trò đó.
 export function resolveTheme(theme, custom) {
   if (theme === 'custom') {
-    const colors = {}
-    ROLES.forEach(([k]) => { colors[k] = normHex(custom && custom[k]) || DEFAULT_COLORS[k] })
-    return { id: 'custom', colors, light: '#ffffff', x: {} }
+    const five = {}
+    CUSTOM_ROLES.forEach(([k]) => { five[k] = normHex(custom && custom[k]) || DEFAULT_COLORS[k] })
+    return { id: 'custom', colors: deriveColors(five), light: '#ffffff', x: {} }
   }
   return THEMES.find((t) => t.id === theme) || THEMES[0]
 }
 
-// Từ 11 mã màu → toàn bộ biến CSS. Chữ trên mỗi loại nền được tự chọn:
+// Từ 11 mã màu (đã có đủ, hoặc được pha từ 5 màu Custom) → toàn bộ biến CSS. Chữ trên mỗi loại nền được tự chọn:
 //  - dùng màu chữ của theme nếu đủ tương phản (>= 4.5),
 //  - nếu không (nền tối) thì dùng chữ sáng của theme; nền sáng mà chữ quá nhạt thì dùng chữ tối.
 export function themeVars(c, light = '#ffffff', x = {}) {
@@ -59,16 +96,25 @@ export function themeVars(c, light = '#ffffff', x = {}) {
     if (contrast(bg, c.text) >= 4.5) return c.text
     return contrast(bg, light) >= contrast(bg, dark) ? light : dark
   }
-  // Màu nhấn dùng làm CHỮ (liên kết, tiêu đề): phải đọc được trên mọi nền mà nó có thể nằm; không thì dùng màu chữ thường.
-  const bgs = [c.frame, c.surface, c.soft, c.alt, c.field]
-  const ink = (col) => (Math.min(...bgs.map((b) => contrast(b, col))) >= 3 ? col : on(c.frame))
+  const isDark = luminance(c.frame) < 0.18
+  // Thanh điều hướng và khối chào là dải chuyển màu soft → alt (hoặc line → soft → alt) nhưng chữ trên đó chọn theo nền soft.
+  // Nếu đầu dải quá khác soft (ví dụ soft hồng nhạt, alt xanh đậm) thì chữ chìm mất ở đầu kia, nên kéo đầu dải về phía soft
+  // (làm nhạt/đậm vừa đủ) cho tới khi chữ đọc được trên toàn dải.
+  const tSoft = on(c.soft)
+  const fit = (col) => { for (let i = 0; i <= 10; i++) { const m = mix(col, c.soft, 1 - i / 10); if (contrast(m, tSoft) >= 4.5) return m } return c.soft }
+  const gradA = fit(c.line), gradB = fit(c.alt)
+  // Màu nhấn dùng làm CHỮ (liên kết, tiêu đề): phải đọc được trên các nền nó nằm; không đủ thì làm đậm/nhạt màu đó (giữ nguyên sắc).
+  // (Chữ trên nền alt dùng --t-alt, không dùng màu nhấn.)
+  const bgs = [c.frame, c.surface, c.soft, c.field, gradB]
+  const ink = (col) => readable(col, bgs, 3, isDark)
   const warn = contrast(c.frame, '#8a3b2e') >= 4 ? '#8a3b2e' : '#ff9d8f'
   const v = {
     '--c-page': c.page, '--c-frame': c.frame, '--c-surface': c.surface, '--c-field': c.field, '--c-soft': c.soft, '--c-alt': c.alt,
     '--c-btn': c.btn, '--c-accent': c.accent, '--c-accent2': c.accent2, '--c-text': c.text, '--c-line': c.line,
     '--t-page': on(c.page), '--t-frame': on(c.frame), '--t-surface': on(c.surface), '--t-field': on(c.field),
-    '--t-soft': on(c.soft), '--t-alt': on(c.alt), '--t-btn': on(c.btn),
+    '--t-soft': tSoft, '--t-alt': on(c.alt), '--t-btn': on(c.btn),
     '--ink-accent': ink(c.accent), '--ink-accent2': ink(c.accent2),
+    '--c-grad-a': gradA, '--c-grad-b': gradB,
     '--c-line-strong': x.lineStrong || mix(c.line, '#000000', 0.9),
     '--c-shadow': x.shadow || mix(c.accent, c.frame, 0.35),
     '--c-shadow2': x.shadow2 || mix(c.accent2, c.frame, 0.35),
