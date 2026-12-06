@@ -3,10 +3,10 @@ import FormatToolbar from '../common/FormatToolbar.jsx'
 import { onPasteKeepFormat } from '../../utils/pasteKeepFormat.js'
 
 // Trình soạn thảo của Novel Library: định dạng chữ, heading, chèn ảnh (chỉnh cỡ + căn lề).
-// Mặc định heading (cũng là kiểu sẽ dùng khi xuất EPUB): H1 lớn nhất, đậm + nghiêng; H2 nhỏ hơn, đậm.
+// Heading: H0 (<h1>, tên quyển) lớn nhất, đậm + nghiêng; H1 (<h2>, tên chương) nhỏ hơn, đậm; Quote in nghiêng.
 // 'initialHtml' chỉ đọc MỘT lần khi khung được tạo (đổi nội dung từ ngoài: đổi 'key' của khung);
 // mỗi thay đổi được báo ra ngoài qua onChange(html).
-export default function RichEditor({ initialHtml, onChange }) {
+export default function RichEditor({ initialHtml, onChange, toolbarExtra }) {
   const fileRef = useRef(null)
   const edRef = useRef(null)
   const [initial] = useState(initialHtml)
@@ -35,6 +35,7 @@ export default function RichEditor({ initialHtml, onChange }) {
       <h3>soạn thảo</h3>
       <FormatToolbar blocks scope=".editor">
         <button className="fmt-btn" onMouseDown={(e) => { e.preventDefault(); fileRef.current.click() }}>＋ ảnh</button>
+        {toolbarExtra}
       </FormatToolbar>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={insertImage} />
       {img && (

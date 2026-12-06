@@ -1,8 +1,8 @@
 // Thanh định dạng: in đậm / nghiêng / gạch chân / căn lề. Chỉ tác dụng lên ô đang được chọn.
 // 'scope' (tùy chọn): chỉ cho phép khi ô đang chọn khớp bộ chọn CSS này (ví dụ '.t-cell.vi').
-// 'blocks': thêm nút H1 / H2 / văn bản thường.
+// 'blocks': thêm nút H0 (<h1>, tên quyển) / H1 (<h2>, tên chương) / Quote / văn bản thường.
 const BTN = [
-  ['bold', 'B', 'In đậm'], ['italic', 'I', 'In nghiêng'], ['underline', 'U', 'Gạch chân'],
+  ['bold', 'B', 'In đậm'], ['italic', 'I', 'In nghiêng'], ['underline', 'U', 'Gạch chân'], ['strikeThrough', 'S', 'Gạch ngang chữ'],
   ['justifyLeft', '⇤', 'Căn trái'], ['justifyCenter', '↔', 'Căn giữa'], ['justifyRight', '⇥', 'Căn phải'],
 ]
 
@@ -15,12 +15,12 @@ export default function FormatToolbar({ scope, blocks = false, children }) {
   }
   return (
     <div className="fmt-bar sticky-bar">
-      {blocks && [['h1', 'H1'], ['h2', 'H2'], ['p', 'Thường']].map(([tag, label]) => (
-        <button key={tag} className="fmt-btn" onMouseDown={run('formatBlock', tag)}>{label}</button>
+      {blocks && [['h1', 'H0'], ['h2', 'H1'], ['blockquote', 'Quote'], ['p', 'Thường']].map(([tag, label]) => (
+        <button key={tag} className="fmt-btn" onMouseDown={run('formatBlock', `<${tag}>`)}>{label}</button>
       ))}
       {BTN.map(([cmd, label, title]) => (
         <button key={cmd} className="fmt-btn" title={title} onMouseDown={run(cmd)}
-          style={{ fontWeight: cmd === 'bold' ? 700 : 400, fontStyle: cmd === 'italic' ? 'italic' : 'normal', textDecoration: cmd === 'underline' ? 'underline' : 'none' }}>{label}</button>
+          style={{ fontWeight: cmd === 'bold' ? 700 : 400, fontStyle: cmd === 'italic' ? 'italic' : 'normal', textDecoration: cmd === 'underline' ? 'underline' : cmd === 'strikeThrough' ? 'line-through' : 'none' }}>{label}</button>
       ))}
       {children}
     </div>

@@ -6,7 +6,7 @@ const Ctx = createContext(null)
 export const useSettings = () => useContext(Ctx)
 
 // Giá trị mặc định CŨ: nếu trình duyệt còn lưu đúng các giá trị này (do bản trước lưu cả mặc định), bỏ đi để dùng mặc định mới.
-const OLD_DEFAULTS = { brand: ['♡ lin’s garden', 'THƯ VIỆN CỦA BAMBI'], eyebrow: ['WELCOME TO MY LITTLE GARDEN', ''], heroTitle: ['hello, i’m lin'], enterButton: ['enter the garden →'],
+const OLD_DEFAULTS = { brand: ['♡ lin’s garden', 'THƯ VIỆN CỦA BAMBI'], eyebrow: ['WELCOME TO MY LITTLE GARDEN', ''], heroTitle: ['hello, i’m lin'], enterButton: ['enter the garden →'], shelfTitle: ['✦ kệ sách ✦'],
   // Ba font đã bị bỏ khỏi danh sách (lỗi tiếng Việt): ai đã chọn thì quay về font mặc định
   font: ["Georgia, 'Times New Roman', serif", "'Garamond Premr Pro', 'Adobe Garamond Pro', Garamond, serif", "'Trebuchet MS', sans-serif"] }
 function load() {

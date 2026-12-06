@@ -14,6 +14,7 @@ function walk(n) {
   if (t === 'b' || t === 'strong' || /^(bold|[6-9]00)$/.test(st.fontWeight)) inner = `<b>${inner}</b>`
   if (t === 'i' || t === 'em' || st.fontStyle === 'italic') inner = `<i>${inner}</i>`
   if (t === 'u' || (st.textDecorationLine || st.textDecoration || '').includes('underline')) inner = `<u>${inner}</u>`
+  if (t === 's' || t === 'strike' || t === 'del' || (st.textDecorationLine || st.textDecoration || '').includes('line-through')) inner = `<s>${inner}</s>`
   return BLOCKS.includes(t) ? inner + '<br>' : inner
 }
 

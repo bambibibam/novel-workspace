@@ -155,3 +155,15 @@
 .book-cover.small { width: 96px; flex: none; }
 .cover-edit { display: flex; gap: 12px; align-items: flex-start; }
 .cover-buttons { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+
+/* Kệ sách: thông tin dưới bìa */
+.book-title { text-transform: uppercase; font-weight: 700; font-style: normal; margin: 12px 0 0; text-align: center; font-size: 14px; letter-spacing: .03em; }
+.book-author { margin: 2px 0 0; text-align: center; font-style: italic; font-size: 14px; }
+.book-count { margin: 2px 0 0; text-align: center; font-size: 13px; opacity: .8; }
+/* Quote, bộ đếm chữ, mục lục bấm được */
+.editor blockquote, .t-cell blockquote { font-style: italic; margin: .6em 2em; }
+.t-cell blockquote { margin: 0 1.2em; }
+.count { font-size: 11px; letter-spacing: 0; opacity: .75; margin-left: 6px; text-transform: none; }
+.toc li.click { cursor: pointer; border-radius: 6px; padding-left: 6px; }
+.toc li.click:hover { background: var(--silver-soft); }
+.ok-box { padding: 10px 14px; border: 1px solid var(--olive); border-radius: 10px; background: var(--olive-soft); font-size: 14px; }

@@ -10,7 +10,7 @@ export const defaultSettings = {
   card1Title: 'novel library', card1Link: 'mở kho truyện →',
   card2Title: 'translation desk (trung)', card2Link: 'mở bàn dịch →',
   card3Title: 'translation desk (anh)', card3Link: 'mở bàn dịch →',
-  shelfTitle: '✦ kệ sách ✦',
+  shelfTitle: 'kệ sách',
   font: "'Palatino Linotype', Palatino, serif", // font có sẵn trong máy
   fontCustom: '',                            // tên font riêng (nếu có)
   // Font & chữ cho từng vùng. font: '' = mặc định, còn lại là id font đã tải lên.

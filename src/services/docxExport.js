@@ -34,12 +34,12 @@ async function runs(node, f, ctx) {
   for (const c of node.childNodes) {
     if (c.nodeType === 3) {
       const text = c.textContent.replace(/[\r\n\t ]+/g, ' ')
-      if (text) out.push(new TextRun({ text, bold: f.b || undefined, italics: f.i || undefined, underline: f.u ? {} : undefined }))
+      if (text) out.push(new TextRun({ text, bold: f.b || undefined, italics: f.i || undefined, underline: f.u ? {} : undefined, strike: f.s || undefined }))
     } else if (c.nodeType === 1) {
       const t = c.tagName.toLowerCase()
       if (t === 'br') out.push(new TextRun({ break: 1 }))
       else if (t === 'img') { const r = await imageRun(c, ctx); if (r) out.push(r) }
-      else out.push(...(await runs(c, { b: f.b || t === 'b' || t === 'strong', i: f.i || t === 'i' || t === 'em', u: f.u || t === 'u' }, ctx)))
+      else out.push(...(await runs(c, { b: f.b || t === 'b' || t === 'strong', i: f.i || t === 'i' || t === 'em', u: f.u || t === 'u', s: f.s || t === 's' || t === 'strike' || t === 'del' }, ctx)))
     }
   }
   return out
@@ -78,11 +78,12 @@ async function blocks(n, ctx) {
     return rows.length ? [new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows })] : []
   }
   if (t === 'hr') return []
-  // p, div, blockquote và các khối khác → một đoạn
-  const children = await runs(n, {}, ctx)
+  // p, div, blockquote và các khối khác → một đoạn (blockquote: in nghiêng, thụt vào)
+  const bq = t === 'blockquote'
+  const children = await runs(n, { i: bq }, ctx)
   if (!children.length) return []
   const onlyImg = n.querySelectorAll('img').length === 1 && !n.textContent.trim()
-  return [new Paragraph({ alignment: onlyImg ? imgAlign(n.querySelector('img')) : alignOf(n), children })]
+  return [new Paragraph({ alignment: onlyImg ? imgAlign(n.querySelector('img')) : alignOf(n), indent: bq ? { left: 720 } : undefined, children })]
 }
 
 export async function buildDocx(book, opts = {}) {

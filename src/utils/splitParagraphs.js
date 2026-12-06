@@ -9,7 +9,7 @@ export function splitParagraphs(root) {
   const paras = ['']
   const brk = () => paras.push('')
   // Bọc chữ bằng các thẻ <b>/<i>/<u> tương ứng (b ngoài cùng, u trong cùng)
-  const wrap = (t, f) => [f.b && 'b', f.i && 'i', f.u && 'u'].filter(Boolean).reduceRight((acc, tag) => `<${tag}>${acc}</${tag}>`, t)
+  const wrap = (t, f) => [f.b && 'b', f.i && 'i', f.u && 'u', f.s && 's'].filter(Boolean).reduceRight((acc, tag) => `<${tag}>${acc}</${tag}>`, t)
 
   const walk = (n, f) => {
     if (n.nodeType === 3) {
@@ -26,7 +26,7 @@ export function splitParagraphs(root) {
     if (n.nodeType !== 1) return
     const t = n.tagName.toLowerCase()
     if (t === 'br') return brk()
-    const nf = { b: f.b || t === 'b' || t === 'strong', i: f.i || t === 'i' || t === 'em', u: f.u || t === 'u' }
+    const nf = { b: f.b || t === 'b' || t === 'strong', i: f.i || t === 'i' || t === 'em', u: f.u || t === 'u', s: f.s || t === 's' || t === 'strike' || t === 'del' }
     const block = BLOCKS.includes(t)
     if (block) brk()
     n.childNodes.forEach((c) => walk(c, nf))
@@ -34,7 +34,7 @@ export function splitParagraphs(root) {
   }
   walk(root, {})
 
-  const lead = /^((?:<[biu]>)*)\s+/, trail = /\s+((?:<\/[biu]>)*)$/
+  const lead = /^((?:<[bius]>)*)\s+/, trail = /\s+((?:<\/[bius]>)*)$/
   return paras
     .map((p) => { let s = p.replace(/ {2,}/g, ' '); while (lead.test(s)) s = s.replace(lead, '$1'); while (trail.test(s)) s = s.replace(trail, '$1'); return s })
     .filter((p) => p.replace(/<[^>]+>/g, '').trim() !== '')

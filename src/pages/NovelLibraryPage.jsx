@@ -10,30 +10,35 @@ import { useFonts } from '../context/FontsContext.jsx'
 import { getFontData } from '../services/fontStore.js'
 import { typoVars } from '../utils/typography.js'
 import { shrinkImage, coverThumb } from '../utils/image.js'
+import { parseBook, statsFrom } from '../utils/segments.js'
 import { uid } from '../services/deskStore.js'
 
 const hasText = (html) => html.replace(/<(?!img)[^>]+>/g, '').trim() !== '' || /<img/.test(html)
-const headingsOf = (html) => [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('h1,h2')]
-  .map((h) => ({ level: h.tagName === 'H1' ? 1 : 2, text: h.textContent.trim() })).filter((h) => h.text)
 
-// Novel Library: nhập DOCX → sắp xếp → gộp → chỉnh heading/nội dung → (giai đoạn 4B) xuất EPUB.
+// Novel Library: nhập DOCX → sắp xếp → gộp → chỉnh nội dung theo từng heading → xuất EPUB / DOCX.
+// Khung soạn thảo chỉ nạp MỘT phần (heading được chọn + nội dung của nó) cho nhẹ; bấm "soạn thảo toàn bộ" để nạp cả truyện.
 export default function NovelLibraryPage() {
   const { settings, update: updateSettings } = useSettings()
   const { fonts } = useFonts()
   const [typoOpen, setTypoOpen] = useState(false)
-  const [list, setList] = useState(null)      // [{id,title}]
+  const [list, setList] = useState(null)      // [{id,title,author,cover,chapters,extras}]
   const [book, setBook] = useState(null)
-  const [headings, setHeadings] = useState([])
+  const [toc, setToc] = useState({ heads: [], front: false })
+  const [view, setViewState] = useState({ mode: 'all', seg: 0, title: '' }) // phần đang soạn
+  const [editorHtml, setEditorHtml] = useState('')
   const [editorKey, setEditorKey] = useState(0) // đổi số này để khung soạn thảo nạp lại nội dung
   const [status, setStatus] = useState('saved')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
-  const bookRef = useRef(null)
+  const bookRef = useRef(null), listRef = useRef([]), viewRef = useRef(view), partsRef = useRef([])
   const timer = useRef(null), pending = useRef(false), hTimer = useRef(null)
   const fileInput = useRef(null)
   const coverInput = useRef(null)
 
   const tell = (m) => { setNotice(m); setTimeout(() => setNotice(''), 4000) }
+  const setView = (v) => { viewRef.current = v; setViewState(v) }
+  const putList = (l) => { listRef.current = l; setList(l); saveLibIndex(l) }
+  const patchEntry = (id, patch) => putList(listRef.current.map((x) => (x.id === id ? { ...x, ...patch } : x)))
 
   // ---- Lưu tự động (giống Translation Desk) ----
   const flush = async () => {
@@ -45,13 +50,34 @@ export default function NovelLibraryPage() {
   const schedule = () => { pending.current = true; setStatus('dirty'); clearTimeout(timer.current); timer.current = setTimeout(flush, 600) }
   const cancelSave = () => { clearTimeout(timer.current); pending.current = false }
   const update = (patch) => { const nb = { ...bookRef.current, ...patch }; bookRef.current = nb; setBook(nb); schedule() }
-  const show = (b) => { bookRef.current = b; setBook(b); setHeadings(headingsOf(b.content)); setEditorKey((k) => k + 1) }
+
+  // ---- Mục lục và các phần soạn thảo ----
+  // Đọc heading của nội dung → cập nhật mục lục và số chương/ngoại truyện trên kệ sách
+  const refreshToc = (content) => {
+    const { segs, heads } = parseBook(content)
+    setToc({ heads, front: segs.length > 0 && !segs[0].title && hasText(segs[0].html) })
+    const b = bookRef.current, st = statsFrom(heads), cur = listRef.current.find((x) => x.id === b.id)
+    if (cur && (cur.chapters !== st.chapters || cur.extras !== st.extras || cur.author !== b.author || cur.title !== b.title)) patchEntry(b.id, { title: b.title, author: b.author, ...st })
+    return heads
+  }
+  const openAll = () => { setView({ mode: 'all', seg: 0, title: '' }); setEditorHtml(bookRef.current.content); setEditorKey((k) => k + 1) }
+  const openSeg = (i) => {
+    const { segs } = parseBook(bookRef.current.content)
+    if (!segs[i]) return openAll()
+    partsRef.current = segs.map((s) => s.html)
+    setView({ mode: 'seg', seg: i, title: segs[i].title || 'mở đầu' })
+    setEditorHtml(segs[i].html); setEditorKey((k) => k + 1)
+  }
+  const openHeading = (k) => { const { heads } = parseBook(bookRef.current.content); if (heads[k]) openSeg(heads[k].seg) }
+  // Truyện không có heading → hiện cả truyện; có heading → hiện heading đầu tiên và nội dung của nó
+  const showInitial = (content) => { const heads = refreshToc(content); if (heads.length) openSeg(parseBook(content).heads[0].seg); else openAll() }
+  const show = (b) => { bookRef.current = b; setBook(b); showInitial(b.content) }
 
   useEffect(() => {
     (async () => {
       let idx = await loadLibIndex()
       if (!idx.length) { const b = newBook(uid(), 'truyện mới'); await saveBook(b); idx = [{ id: b.id, title: b.title }]; await saveLibIndex(idx) }
-      setList(idx); show(await loadBook(idx[0].id))
+      listRef.current = idx; setList(idx); show(await loadBook(idx[0].id))
     })()
   }, [])
 
@@ -64,18 +90,18 @@ export default function NovelLibraryPage() {
     const title = window.prompt('Tên truyện mới:'); if (!title || !title.trim()) return
     await flush()
     const b = newBook(uid(), title.trim()); await saveBook(b)
-    const idx = [...list, { id: b.id, title: b.title }]; setList(idx); await saveLibIndex(idx); show(b)
+    putList([...listRef.current, { id: b.id, title: b.title }]); show(b)
   }
   const removeBook = async () => {
     if (!window.confirm(`Xóa truyện "${book.title}" cùng toàn bộ file và nội dung? Không thể hoàn tác.`)) return
     cancelSave(); await deleteBook(book.id)
-    let idx = list.filter((x) => x.id !== book.id)
+    let idx = listRef.current.filter((x) => x.id !== book.id)
     if (!idx.length) { const b = newBook(uid(), 'truyện mới'); await saveBook(b); idx = [{ id: b.id, title: b.title }] }
-    setList(idx); await saveLibIndex(idx); show(await loadBook(idx[0].id))
+    putList(idx); show(await loadBook(idx[0].id))
   }
   const setInfo = (field, value) => {
     update({ [field]: value })
-    if (field === 'title') { const idx = list.map((x) => (x.id === book.id ? { ...x, title: value } : x)); setList(idx); saveLibIndex(idx) }
+    if (field === 'title' || field === 'author') patchEntry(book.id, { [field]: value })
   }
 
   // ---- Ảnh bìa: bản đầy đủ lưu trong sách (dùng khi xuất), bản thu nhỏ 3:4 lưu ở danh sách để kệ sách tải nhanh ----
@@ -85,14 +111,12 @@ export default function NovelLibraryPage() {
     if (!file.type.startsWith('image/')) { tell('Hãy chọn một file ảnh.'); return }
     try {
       const [full, thumb] = await Promise.all([shrinkImage(file, 1200), coverThumb(file)])
-      update({ cover: full })
-      const idx = list.map((x) => (x.id === book.id ? { ...x, cover: thumb } : x)); setList(idx); saveLibIndex(idx)
+      update({ cover: full }); patchEntry(book.id, { cover: thumb })
     } catch (x) { tell('Không tải được ảnh bìa: ' + x.message) }
   }
   const removeCover = () => {
     if (!window.confirm('Xóa ảnh bìa của truyện này?')) return
-    update({ cover: '' })
-    const idx = list.map((x) => (x.id === book.id ? { ...x, cover: undefined } : x)); setList(idx); saveLibIndex(idx)
+    update({ cover: '' }); patchEntry(book.id, { cover: undefined })
   }
 
   // ---- File DOCX: nhập, sắp xếp, xóa, gộp ----
@@ -112,18 +136,21 @@ export default function NovelLibraryPage() {
   const removeFile = (i) => { if (window.confirm(`Bỏ file "${book.files[i].name}" khỏi danh sách? (Nội dung đã gộp trong khung soạn thảo không bị ảnh hưởng)`)) update({ files: book.files.filter((_, k) => k !== i) }) }
   const merge = () => {
     if (!book.files.length) { tell('Chưa có file nào để gộp.'); return }
-    if (hasText(book.content) && !window.confirm('Gộp sẽ THAY toàn bộ nội dung đang có trong khung soạn thảo. Tiếp tục?')) return
-    const content = book.files.map((f) => f.html).join('\n')
-    update({ content }); setHeadings(headingsOf(content)); setEditorKey((k) => k + 1)
+    if (hasText(book.content) && !window.confirm('Gộp sẽ THAY toàn bộ nội dung đang có của truyện (kể cả các chương đã lưu từ bàn dịch). Tiếp tục?')) return
+    update({ content: book.files.map((f) => f.html).join('\n') })
+    showInitial(bookRef.current.content)
     tell(`Đã gộp ${book.files.length} file.`)
   }
-  // Nội dung sửa trong khung soạn thảo → lưu, và cập nhật mục lục (chờ 0,5 giây để không giật)
+  // Nội dung sửa trong khung soạn thảo → ghép lại vào truyện, lưu, và cập nhật mục lục (chờ để không giật)
   const onEditorChange = (html) => {
-    update({ content: html })
-    clearTimeout(hTimer.current); hTimer.current = setTimeout(() => setHeadings(headingsOf(html)), 500)
+    const v = viewRef.current
+    let content = html
+    if (v.mode === 'seg') { partsRef.current[v.seg] = html; content = partsRef.current.join('') }
+    update({ content })
+    clearTimeout(hTimer.current); hTimer.current = setTimeout(() => refreshToc(content), 800)
   }
 
-  // ---- Xuất EPUB (dùng nội dung mới nhất trong khung soạn thảo) ----
+  // ---- Xuất EPUB (dùng nội dung mới nhất) ----
   const exportEpub = async () => {
     const lt = settings.typo.lib
     const meta = lt.embed && lt.font ? fonts.find((f) => f.id === lt.font) : null
@@ -136,12 +163,12 @@ export default function NovelLibraryPage() {
       if (meta) { const du = await getFontData(meta.id); opts.font = { ext: meta.ext, base64: du.slice(du.indexOf(',') + 1) } }
       const { blob, skipped } = await buildEpub(b, opts)
       downloadBlob(blob, (b.title.replace(/[\\/:*?"<>|]+/g, '').trim() || 'truyen') + '.epub')
-      tell('Đã xuất EPUB.' + (meta ? ' Đã nhúng font.' : '') + (skipped ? ` ${skipped} ảnh dẫn từ web không nhúng được nên đã bị bỏ.` : '') + (headings.length ? '' : ' Lưu ý: truyện chưa có heading nên mục lục chỉ có một mục.'))
+      tell('Đã xuất EPUB.' + (meta ? ' Đã nhúng font.' : '') + (skipped ? ` ${skipped} ảnh dẫn từ web không nhúng được nên đã bị bỏ.` : '') + (toc.heads.length ? '' : ' Lưu ý: truyện chưa có heading nên mục lục chỉ có một mục.'))
     } catch (e) { tell('Xuất EPUB thất bại: ' + e.message) }
     setBusy(false)
   }
 
-  // ---- Xuất Word (.docx) ----
+  // ---- Xuất DOCX ----
   const exportDocx = async () => {
     await flush(); setBusy(true)
     try {
@@ -202,14 +229,22 @@ export default function NovelLibraryPage() {
           </div>
         </section>
         <section className="panel">
-          <h3>mục lục (heading)</h3>
+          <h3>mục lục</h3>
           <ul className="toc">
-            {headings.map((h, i) => (<li key={i} className={'lv' + h.level}>{h.text}</li>))}
+            {toc.front && <li className="lv2 click" onClick={() => openSeg(0)}>mở đầu (chưa có heading)</li>}
+            {toc.heads.map((h, i) => (<li key={i} className={'click lv' + (h.level === 0 ? 1 : 2)} onClick={() => openHeading(i)}>{h.text}</li>))}
           </ul>
-          {!headings.length && <p className="note-inline">chưa có heading. chọn một dòng trong khung soạn thảo rồi bấm H1 hoặc H2.</p>}
+          {!toc.heads.length && <p className="note-inline">chưa có heading. chọn một dòng trong khung soạn thảo rồi bấm H0 hoặc H1.</p>}
+          {!!toc.heads.length && <p className="note-inline">bấm vào một heading để soạn phần đó.</p>}
         </section>
       </div>
-      <RichEditor key={book.id + ':' + editorKey} initialHtml={book.content} onChange={onEditorChange} />
+      <RichEditor key={book.id + ':' + editorKey} initialHtml={editorHtml} onChange={onEditorChange}
+        toolbarExtra={(
+          <>
+            <span className="note-inline">đang soạn: {view.mode === 'all' ? 'toàn bộ' : view.title}</span>
+            <button className="fmt-btn" disabled={view.mode === 'all'} onClick={openAll}>soạn thảo toàn bộ</button>
+          </>
+        )} />
       {typoOpen && <TypographyPanel areas={['lib']} onClose={() => setTypoOpen(false)} />}
     </div>
   )

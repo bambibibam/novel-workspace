@@ -13,6 +13,7 @@ const makeCss = (t = {}) => `body { line-height: ${t.line || 1.6}; }
 p { margin: 0 0 ${t.para ?? 0.8}em 0; }
 h1 { font-size: 2em; font-weight: bold; font-style: italic; margin: 1em 0 .6em 0; }
 h2 { font-size: 1.4em; font-weight: bold; font-style: normal; margin: 1em 0 .5em 0; }
+blockquote { font-style: italic; margin: 1em 2em; }
 img { max-width: 100%; }
 .title-page { text-align: center; margin-top: 25%; }
 .bt { font-size: 2em; font-weight: bold; }
@@ -32,7 +33,7 @@ const flatten = (nodes) => nodes.flatMap((n) => (n.nodeType === 1 && /^(DIV|SECT
 const ser = (n) => {
   if (n.nodeType === 3) return n.textContent.trim() ? `<p>${esc(n.textContent)}</p>` : ''
   if (n.nodeType !== 1) return ''
-  return new XMLSerializer().serializeToString(n).replace(/ xmlns="http:\/\/www\.w3\.org\/1999\/xhtml"/g, '')
+  return new XMLSerializer().serializeToString(n).replace(/ xmlns="http:\/\/www\.w3\.org\/1999\/xhtml"/g, '').replace(/<(\/?)(strike|del)\b/g, '<$1s')
 }
 
 const FONT_MIME = { ttf: 'font/ttf', otf: 'font/otf', woff: 'font/woff', woff2: 'font/woff2' }

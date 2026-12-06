@@ -1,18 +1,15 @@
 import { dbGet, dbSet, dbDel } from './db.js'
 
-// Lưu dữ liệu Translation Desk theo cấu trúc: dự án truyện → chương → các hàng.
-//   'deskIndex:{lang}'          → { projects: [{id, name, chapters: [{id, name}]}], current: {p, c} }
-//   'desk:{lang}:{p}:{c}'       → mảng hàng [{raw, qt, vi}]   (mỗi chương một bản ghi riêng)
-const rowsKey = (lang, p, c) => `desk:${lang}:${p}:${c}`
+// Lưu dữ liệu Translation Desk theo cấu trúc: truyện (trên kệ) → chương → các hàng [{raw, qt, vi}].
+export const rowsKey = (lang, p, c) => `desk:${lang}:${p}:${c}`
 export const blankRow = () => ({ raw: '', qt: '', vi: '' })
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
 
-const defaultIndex = () => ({
-  projects: [{ id: 'p1', name: 'Truyện 1', chapters: [{ id: 'c1', name: 'Chương 1' }] }],
-  current: { p: 'p1', c: 'c1' },
-})
-export const loadIndex = async (lang) => (await dbGet('deskIndex:' + lang)) || defaultIndex()
-export const saveIndex = (lang, idx) => dbSet('deskIndex:' + lang, idx)
+// Trạng thái làm việc của mỗi bàn dịch: truyện + chương mở gần nhất, chương mở cuối của từng truyện, chương đã lưu vào kệ.
+//   'deskIndex:{lang}' → { current: {p: idTruyện, c: idChương}, lastChapter: {idTruyện: idChương}, saved: {idChương: thờiGian} }
+// Dữ liệu hàng: 'desk:{lang}:{idTruyện}:{idChương}' (idChương = mã gắn vào heading H1 của chương trong truyện)
+export const loadDeskState = async (lang) => ({ lastChapter: {}, saved: {}, ...((await dbGet('deskIndex:' + lang)) || {}) })
+export const saveDeskState = (lang, st) => dbSet('deskIndex:' + lang, st)
 export const loadRows = async (lang, p, c) => (await dbGet(rowsKey(lang, p, c))) || [blankRow()]
 export const saveRows = (lang, p, c, rows) => dbSet(rowsKey(lang, p, c), rows)
 export const deleteRows = (lang, p, c) => dbDel(rowsKey(lang, p, c))
