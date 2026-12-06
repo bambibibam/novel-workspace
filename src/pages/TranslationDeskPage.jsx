@@ -117,7 +117,44 @@ export default function TranslationDeskPage({ active }) {
     })()
   }, [])
   // Mỗi lần mở lại trang: lưu phần dở, rồi nạp lại để thấy truyện/chương mới tạo ở nơi khác
-  useEffect(() => { if (active && ready.current) flush().then(() => loadAll(cur)) }, [active])
+  useEffect(() => { if (active && ready.current) flush().then(() => loadAll(cur)).then(restoreCaret) }, [active])
+
+  // ---- Nhớ vị trí con trỏ + vị trí cuộn khi chuyển sang trang khác rồi quay lại ----
+  // Khi trang bị ẩn, trình duyệt bỏ con trỏ khỏi ô; ta ghi lại (ô nào, ký tự thứ mấy) lúc đang gõ để đặt lại khi quay về.
+  const caret = useRef(null), scrollY = useRef(0), activeRef = useRef(active)
+  activeRef.current = active
+  useEffect(() => {
+    const onSel = () => {
+      const d = dataRef.current, b = box.current
+      if (!activeRef.current || !d || !b) return
+      const sel = window.getSelection(); if (!sel.rangeCount) return
+      const rg = sel.getRangeAt(0)
+      const n = rg.startContainer.nodeType === 3 ? rg.startContainer.parentElement : rg.startContainer
+      const cell = n && n.closest && n.closest('.t-cell'); if (!cell || !b.contains(cell)) return
+      const off = (node, o) => { const r = document.createRange(); r.selectNodeContents(cell); r.setEnd(node, o); return r.toString().length }
+      const s0 = off(rg.startContainer, rg.startOffset)
+      caret.current = { p: d.p, c: d.c, row: +cell.dataset.row, col: cell.dataset.col, s: s0, e: cell.contains(rg.endContainer) ? off(rg.endContainer, rg.endOffset) : s0 }
+    }
+    const onScroll = () => { if (activeRef.current) scrollY.current = window.scrollY }
+    document.addEventListener('selectionchange', onSel)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => { document.removeEventListener('selectionchange', onSel); window.removeEventListener('scroll', onScroll) }
+  }, [])
+  const restoreCaret = () => requestAnimationFrame(() => setTimeout(() => {
+    const k = caret.current, d = dataRef.current, b = box.current
+    window.scrollTo(0, scrollY.current)
+    if (!k || !d || !b || d.p !== k.p || d.c !== k.c) return
+    const cell = b.querySelector(`.t-cell[data-row="${k.row}"][data-col="${k.col}"]`); if (!cell) return
+    cell.focus({ preventScroll: true })
+    const pos = (target) => {
+      const w = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT); let n, left = target
+      while ((n = w.nextNode())) { if (left <= n.data.length) return [n, left]; left -= n.data.length }
+      return [cell, cell.childNodes.length]
+    }
+    const [sn, so] = pos(k.s), [en, eo] = pos(k.e)
+    const r = document.createRange(); r.setStart(sn, so); r.setEnd(en, eo)
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r)
+  }, 0))
 
   const goto = async (p, c) => { await flush(); await loadAll({ p, c }) }
   const bookTitle = books && cur.p ? (books.find((b) => b.id === cur.p) || {}).title || '' : ''

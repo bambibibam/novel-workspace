@@ -1,7 +1,21 @@
+import { useLayoutEffect, useRef } from 'react'
 import { onPasteKeepFormat } from '../../utils/pasteKeepFormat.js'
 import { expandAbbr } from '../../utils/abbrExpand.js'
-import { ellipsis } from '../../utils/autocorrect.js'
+import { ellipsis, capsAfterQuote, capsAfterCompose } from '../../utils/autocorrect.js'
 import { cellNav } from '../../utils/cellNav.js'
+
+// Ô soạn thảo: nội dung được ghi vào ô bằng tay và CHỈ khi khác với nội dung đang hiển thị. Nhờ vậy khi trạng thái được cập nhật
+// (rời ô, chuyển tab trình duyệt, chuyển trang) nội dung ô không bị ghi lại, nên con trỏ giữ nguyên vị trí.
+function Cell({ html, ...props }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (el.innerHTML === html) return
+    if (!html && !el.innerText.trim()) return // ô trống mà trình duyệt để lại <br>: giữ nguyên
+    el.innerHTML = html
+  }, [html])
+  return <div ref={ref} contentEditable suppressContentEditableWarning {...props} />
+}
 
 // Một hàng = một đoạn. 'cols' = ['raw','qt','vi'] hoặc ['raw','vi'].
 // Cột đầu: số thứ tự + các nút thao tác hàng (hiện khi rê chuột vào hàng).
@@ -21,12 +35,13 @@ export default function TranslationRow({ index, row, cols, onCellChange, ops, is
         </div>
       </div>
       {cols.map((c) => (
-        <div key={c} className={'t-cell ' + c} contentEditable suppressContentEditableWarning
+        <Cell key={c} className={'t-cell ' + c} html={row[c] || ''}
           data-row={index} data-col={c}
           onPaste={onPasteKeepFormat}
           onKeyDown={(e) => { if (cellNav(e)) return; if (c === 'vi') { ellipsis(e); expandAbbr(e) } }}
-          onBlur={(e) => onCellChange(index, c, e.currentTarget.innerText.trim() ? e.currentTarget.innerHTML : '')}
-          dangerouslySetInnerHTML={{ __html: row[c] || '' }} />
+          onInput={c === 'vi' ? capsAfterQuote : undefined}
+          onCompositionEnd={c === 'vi' ? capsAfterCompose : undefined}
+          onBlur={(e) => onCellChange(index, c, e.currentTarget.innerText.trim() ? e.currentTarget.innerHTML : '')} />
       ))}
     </div>
   )
