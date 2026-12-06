@@ -10,7 +10,7 @@ import { useFonts } from '../context/FontsContext.jsx'
 import { getFontData } from '../services/fontStore.js'
 import { typoVars } from '../utils/typography.js'
 import { shrinkImage, coverThumb } from '../utils/image.js'
-import { parseBook, statsFrom } from '../utils/segments.js'
+import { parseBook, statsFrom, fixChapterLevels } from '../utils/segments.js'
 import { uid } from '../services/deskStore.js'
 
 const hasText = (html) => html.replace(/<(?!img)[^>]+>/g, '').trim() !== '' || /<img/.test(html)
@@ -71,7 +71,13 @@ export default function NovelLibraryPage() {
   const openHeading = (k) => { const { heads } = parseBook(bookRef.current.content); if (heads[k]) openSeg(heads[k].seg) }
   // Truyện không có heading → hiện cả truyện; có heading → hiện heading đầu tiên và nội dung của nó
   const showInitial = (content) => { const heads = refreshToc(content); if (heads.length) openSeg(parseBook(content).heads[0].seg); else openAll() }
-  const show = (b) => { bookRef.current = b; setBook(b); showInitial(b.content) }
+  // Mở một truyện. Tên chương ("Chương...") luôn được đưa về H1 để chương nhập từ Word và từ bàn dịch cùng vị thế.
+  const show = (b) => {
+    bookRef.current = b; setBook(b)
+    const fixed = fixChapterLevels(b.content)
+    if (fixed !== b.content) update({ content: fixed })
+    showInitial(bookRef.current.content)
+  }
 
   useEffect(() => {
     (async () => {
@@ -140,6 +146,18 @@ export default function NovelLibraryPage() {
     update({ content: book.files.map((f) => f.html).join('\n') })
     showInitial(bookRef.current.content)
     tell(`Đã gộp ${book.files.length} file.`)
+  }
+  // Đổi chỗ một heading (cả phần nội dung của nó) với phần liền trước/sau trong mục lục
+  const moveHeading = (k, dir) => {
+    const { segs, heads } = parseBook(bookRef.current.content)
+    const s = heads[k].seg, t = s + dir
+    if (!segs[t] || !segs[t].title) return // đầu/cuối truyện, hoặc sát phần "mở đầu"
+    ;[segs[s], segs[t]] = [segs[t], segs[s]]
+    const v = viewRef.current
+    const content = segs.map((x) => x.html).join('')
+    update({ content })
+    refreshToc(content)
+    if (v.mode === 'seg') openSeg(v.seg === s ? t : v.seg === t ? s : v.seg); else openAll()
   }
   // Nội dung sửa trong khung soạn thảo → ghép lại vào truyện, lưu, và cập nhật mục lục (chờ để không giật)
   const onEditorChange = (html) => {
@@ -231,11 +249,22 @@ export default function NovelLibraryPage() {
         <section className="panel">
           <h3>mục lục</h3>
           <ul className="toc">
-            {toc.front && <li className="lv2 click" onClick={() => openSeg(0)}>mở đầu (chưa có heading)</li>}
-            {toc.heads.map((h, i) => (<li key={i} className={'click lv' + (h.level === 0 ? 1 : 2)} onClick={() => openHeading(i)}>{h.text}</li>))}
+            {toc.front && <li className="click"><span onClick={() => openSeg(0)}>mở đầu (chưa có heading)</span></li>}
+            {(() => {
+              let under = false // đang nằm dưới một heading H0 (quyển)?
+              return toc.heads.map((h, i) => {
+                if (h.level === 0) under = true
+                return (
+                  <li key={i} className={'click toc-h' + h.level + (h.level === 1 && under ? ' indent' : '')}>
+                    <span onClick={() => openHeading(i)}>{h.text}</span>
+                    <span className="mini"><button title="Đưa lên" onClick={() => moveHeading(i, -1)}>↑</button><button title="Đưa xuống" onClick={() => moveHeading(i, 1)}>↓</button></span>
+                  </li>
+                )
+              })
+            })()}
           </ul>
           {!toc.heads.length && <p className="note-inline">chưa có heading. chọn một dòng trong khung soạn thảo rồi bấm H0 hoặc H1.</p>}
-          {!!toc.heads.length && <p className="note-inline">bấm vào một heading để soạn phần đó.</p>}
+          {!!toc.heads.length && <p className="note-inline">bấm vào một heading để soạn phần đó; ↑ ↓ để đổi thứ tự.</p>}
         </section>
       </div>
       <RichEditor key={book.id + ':' + editorKey} initialHtml={editorHtml} onChange={onEditorChange}

@@ -1,5 +1,6 @@
 import { loadBook, saveBook, loadLibIndex, saveLibIndex } from './libraryStore.js'
-import { statsOf } from '../utils/segments.js'
+import { statsOf, fixChapterLevelsDom } from '../utils/segments.js'
+import { splitParagraphs } from '../utils/splitParagraphs.js'
 import { cellToBlocks } from '../utils/cellBlocks.js'
 import { uid } from './deskStore.js'
 
@@ -18,7 +19,7 @@ export function unwrap(el) { while (el.firstChild) el.parentNode.insertBefore(el
 export function normalize(body) {
   const wraps = [...body.querySelectorAll('section[data-chapter]'), ...[...body.children].filter((n) => n.tagName === 'DIV' && n.querySelector('h1,h2'))]
   wraps.forEach(unwrap)
-  return wraps.length
+  return wraps.length + fixChapterLevelsDom(body) // tên chương luôn là H1, dù nhập từ Word hay từ bàn dịch
 }
 export const listChapters = (body) => [...body.querySelectorAll('h2[data-hid]')].map((h) => ({ id: h.dataset.hid, title: h.textContent.trim() })).filter((c) => c.title)
 const findHead = (body, hid) => [...body.querySelectorAll('h2')].find((h) => h.dataset.hid === hid)
@@ -50,28 +51,73 @@ export const ensureChapterIds = (bookId) => serial(async () => {
   return listChapters(body)
 })
 
-// null = không thấy chương; true/false = chương đã có nội dung hay chưa
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const volSel = (hid) => `h1[data-for="${hid}"]`
+
+// null = không thấy chương; false = chương chưa có nội dung; true = có nội dung; 'img' = có nội dung kèm ảnh
 export const chapterHasBody = async (bookId, hid) => {
   const book = await loadBook(bookId)
   const h = book && findHead(parseBody(book.content), hid)
   if (!h) return null
-  for (let n = h.nextSibling; n && !isHead(n); n = n.nextSibling) if ((n.textContent || '').trim() || (n.querySelector && n.querySelector('img'))) return true
-  return false
+  let had = false
+  for (let n = h.nextSibling; n && !isHead(n); n = n.nextSibling) {
+    if (n.tagName === 'IMG' || (n.querySelector && n.querySelector('img'))) return 'img'
+    if ((n.textContent || '').trim()) had = true
+  }
+  return had
 }
 
-// Thay nội dung chương (phần nằm dưới heading) bằng các ô DỊCH; xuống dòng trong ô thành các đoạn riêng.
+// Nội dung một chương dưới dạng các ô DỊCH (mỗi đoạn một ô), dùng khi mở chương nhập từ Word ở bàn dịch.
+// Dòng đầu là tên chương (định dạng H1); heading quyển (H0) do bàn dịch tạo cho chương cũng được dựng lại.
+export async function chapterAsCells(bookId, hid) {
+  const book = await loadBook(bookId)
+  if (!book) return null
+  const body = parseBody(book.content); normalize(body)
+  const h = findHead(body, hid)
+  if (!h) return null
+  const cells = []
+  const vol = body.querySelector(volSel(hid))
+  if (vol && vol.textContent.trim()) cells.push(`<h1>${esc(vol.textContent.trim())}</h1>`)
+  cells.push(`<h2>${esc(h.textContent.trim())}</h2>`)
+  for (let n = h.nextSibling; n && !isHead(n); n = n.nextSibling) {
+    if (n.nodeType === 3) { if (n.textContent.trim()) cells.push(esc(n.textContent.trim())); continue }
+    if (n.nodeType !== 1) continue
+    const tag = n.tagName
+    if (tag === 'BLOCKQUOTE') splitParagraphs(n).forEach((p) => cells.push(`<blockquote>${p}</blockquote>`))
+    else if (tag === 'P' || tag === 'DIV') { const st = n.getAttribute('style'); splitParagraphs(n).forEach((p) => cells.push(st ? `<div style="${st}">${p}</div>` : p)) }
+    else if (tag === 'UL' || tag === 'OL') [...n.children].forEach((li) => splitParagraphs(li).forEach((p) => cells.push(p)))
+    else if (tag === 'TABLE') [...n.rows].forEach((tr) => { if (tr.textContent.trim()) cells.push(esc(tr.textContent.trim())) })
+    else if (/^H[3-6]$/.test(tag)) cells.push(n.outerHTML)
+  }
+  return cells
+}
+
+// Thay nội dung chương bằng các ô DỊCH (xuống dòng trong ô thành các đoạn riêng):
+//  - ô H1 đầu tiên → tên chương (đổi tên heading của chương, giữ nguyên mã chương)
+//  - ô H0 → heading quyển đặt ngay trước chương (các ô H1 bên dưới thành heading con trong mục lục)
+//  - ô Quote và ô thường → nội dung chương; Quote không thành heading
+// Trả về { hasTitle }.
 export const putChapterContent = (bookId, hid, cellHtmls) => serial(async () => {
   const book = await loadBook(bookId)
   if (!book) throw new Error('Không tìm thấy truyện trên kệ (có thể đã bị xóa).')
   const body = parseBody(book.content); normalize(body)
   const h = findHead(body, hid)
   if (!h) throw new Error('Không tìm thấy chương trong truyện (có thể đã bị xóa ở Novel Library).')
-  clearBody(h)
-  const holder = body.ownerDocument.createElement('div')
+  const doc = body.ownerDocument
+  const holder = doc.createElement('div')
   holder.innerHTML = cellHtmls.flatMap(cellToBlocks).join('')
+  const els = [...holder.children]
+  const titleEl = els.find((e) => e.tagName === 'H2' && e.textContent.trim())
+  const volEls = els.filter((e) => e.tagName === 'H1' && e.textContent.trim())
+  const bodyEls = els.filter((e) => e !== titleEl && e.tagName !== 'H1')
+  if (titleEl) h.textContent = titleEl.textContent.trim()
+  body.querySelectorAll(volSel(hid)).forEach((x) => x.remove())
+  volEls.forEach((v) => { const nh = doc.createElement('h1'); nh.dataset.for = hid; nh.textContent = v.textContent.trim(); h.parentNode.insertBefore(nh, h) })
+  clearBody(h)
   const after = h.nextSibling
-  while (holder.firstChild) h.parentNode.insertBefore(holder.firstChild, after)
+  bodyEls.forEach((e) => h.parentNode.insertBefore(e, after))
   await commit(book, body)
+  return { hasTitle: !!titleEl }
 })
 
 export const addChapterHeading = (bookId, title) => serial(async () => {
@@ -94,6 +140,7 @@ export const removeChapter = (bookId, hid) => serial(async () => {
   const book = await loadBook(bookId); const body = parseBody(book.content); normalize(body)
   const h = findHead(body, hid); if (!h) return
   clearBody(h); h.remove()
+  body.querySelectorAll(volSel(hid)).forEach((x) => x.remove())
   await commit(book, body)
 })
 export const renameBookTitle = (bookId, title) => serial(async () => {

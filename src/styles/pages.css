@@ -27,8 +27,6 @@
 .mini button { border: 1px solid var(--blue); background: #fff; border-radius: 6px; margin-right: 4px; color: var(--blue); }
 .toc { list-style: none; padding: 0; margin: 0; }
 .toc li { padding: 5px 0; }
-.toc .lv1 { font-weight: bold; color: #304b7b; }
-.toc .lv2 { padding-left: 24px; }
 
 /* Translation Desk: mỗi hàng là một lưới 4 cột (số | RAW | QT | DỊCH) */
 .t-head, .t-row { display: grid; grid-template-columns: 64px repeat(var(--n, 3), 1fr); gap: 12px; }
@@ -167,3 +165,20 @@
 .toc li.click { cursor: pointer; border-radius: 6px; padding-left: 6px; }
 .toc li.click:hover { background: var(--silver-soft); }
 .ok-box { padding: 10px 14px; border: 1px solid var(--olive); border-radius: 10px; background: var(--olive-soft); font-size: 14px; }
+
+/* Heading: H0 (<h1>) in hoa, H1 (<h2>) to hơn + đậm + nghiêng (cùng cỡ); Quote cỡ thường, nghiêng, căn giữa */
+.editor h1, .typo-preview h1 { font-size: 2em; font-weight: 400; font-style: normal; text-transform: uppercase; margin: .4em 0; }
+.editor h2, .typo-preview h2 { font-size: 2em; font-weight: 700; font-style: italic; margin: .4em 0; }
+.t-cell h1 { font-size: 1.5em; font-weight: 400; font-style: normal; text-transform: uppercase; margin: 0; }
+.t-cell h2 { font-size: 1.5em; font-weight: 700; font-style: italic; margin: 0; }
+.editor blockquote, .t-cell blockquote { font-size: 1em; font-style: italic; text-align: center; margin: .6em 0; }
+.t-cell blockquote { margin: 0; }
+/* Mục lục: H0 in hoa đậm; H1 đậm, thụt vào khi nằm dưới một H0 */
+.toc li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.toc li span:first-child { flex: 1; }
+.toc .toc-h0 { font-weight: 700; text-transform: uppercase; color: var(--blue); }
+.toc .toc-h1 { font-weight: 700; color: var(--blue); }
+.toc .indent { padding-left: 24px; }
+.toc .mini button { opacity: .6; }
+.toc li:hover .mini button { opacity: 1; }
+.import-bar .check { margin-right: 6px; }

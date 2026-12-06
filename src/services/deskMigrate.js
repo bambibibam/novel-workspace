@@ -1,4 +1,4 @@
-import { dbGet, dbSet } from './db.js'
+import { dbGet, dbSet, dbKeys } from './db.js'
 import { loadLibIndex, saveLibIndex, loadBook, saveBook, newBook } from './libraryStore.js'
 import { serial, parseBody, unwrap } from './bookChapters.js'
 import { rowsKey, uid } from './deskStore.js'
@@ -47,4 +47,19 @@ export const migrateDesk = (lang) => serial(async () => {
   const next = { current, lastChapter, saved, migrated: true }
   await dbSet('deskIndex:' + lang, next)
   return next
+})
+
+// Bàn dịch Trung và Anh nay là MỘT bàn dịch (dùng khóa 'zh' cho dữ liệu). Sao chép dữ liệu cũ của bàn Anh sang;
+// chương nào cả hai bàn đều có dữ liệu thì giữ bản của bàn Trung (bản Anh vẫn còn trong kho, chỉ không hiện). Chạy một lần.
+export const mergeLangDesks = () => serial(async () => {
+  if (await dbGet('deskLangMerged')) return
+  for (const k of (await dbKeys()).filter((k) => typeof k === 'string' && k.startsWith('desk:en:'))) {
+    const zk = 'desk:zh:' + k.slice(8)
+    if ((await dbGet(zk)) === undefined) { const v = await dbGet(k); if (v) await dbSet(zk, v) }
+  }
+  const zh = (await dbGet('deskIndex:zh')) || {}, en = (await dbGet('deskIndex:en')) || {}
+  if (!zh.projects && !en.projects) {
+    await dbSet('deskIndex:zh', { ...en, ...zh, current: zh.current && zh.current.p ? zh.current : en.current || {}, lastChapter: { ...(en.lastChapter || {}), ...(zh.lastChapter || {}) }, saved: { ...(en.saved || {}), ...(zh.saved || {}) } })
+  }
+  await dbSet('deskLangMerged', true)
 })

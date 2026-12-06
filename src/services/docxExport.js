@@ -2,7 +2,7 @@ import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, Imag
 
 // Tạo file Word (.docx) từ nội dung HTML trong khung soạn thảo.
 // Giữ: đoạn, đậm/nghiêng/gạch chân, căn lề, H1/H2, danh sách (dạng đơn giản), bảng cơ bản, ảnh (kèm cỡ và căn lề).
-// Mặc định: H1 lớn nhất + đậm + nghiêng; H2 nhỏ hơn H1, lớn hơn chữ thường, đậm.
+// Mặc định: H0 (<h1>) in hoa, H1 (<h2>) đậm + nghiêng, cùng cỡ lớn; Quote in nghiêng, căn giữa.
 // Cỡ chữ, giãn dòng và khoảng cách đoạn lấy từ thiết lập "font & chữ" của Novel Library; tên font không được nhúng vào Word.
 const IMG_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/gif': 'gif', 'image/bmp': 'bmp' }
 const ALIGN = { left: AlignmentType.LEFT, center: AlignmentType.CENTER, right: AlignmentType.RIGHT, justify: AlignmentType.JUSTIFIED }
@@ -78,12 +78,12 @@ async function blocks(n, ctx) {
     return rows.length ? [new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows })] : []
   }
   if (t === 'hr') return []
-  // p, div, blockquote và các khối khác → một đoạn (blockquote: in nghiêng, thụt vào)
+  // p, div, blockquote và các khối khác → một đoạn (blockquote: in nghiêng, căn giữa)
   const bq = t === 'blockquote'
   const children = await runs(n, { i: bq }, ctx)
   if (!children.length) return []
   const onlyImg = n.querySelectorAll('img').length === 1 && !n.textContent.trim()
-  return [new Paragraph({ alignment: onlyImg ? imgAlign(n.querySelector('img')) : alignOf(n), indent: bq ? { left: 720 } : undefined, children })]
+  return [new Paragraph({ alignment: onlyImg ? imgAlign(n.querySelector('img')) : alignOf(n) || (bq ? AlignmentType.CENTER : undefined), children })]
 }
 
 export async function buildDocx(book, opts = {}) {
@@ -121,8 +121,8 @@ export async function buildDocx(book, opts = {}) {
     styles: {
       default: {
         document: { run: { size: base }, paragraph: { spacing: { line: Math.round((t.line || 1.6) * 240), after: Math.round((t.para ?? 0.8) * px * 0.75 * 20) } } },
-        heading1: { run: { size: base * 2, bold: true, italics: true, color: '000000' }, paragraph: { spacing: { before: 360, after: 200 } } },
-        heading2: { run: { size: Math.round(base * 1.4), bold: true, italics: false, color: '000000' }, paragraph: { spacing: { before: 300, after: 160 } } },
+        heading1: { run: { size: base * 2, bold: false, italics: false, allCaps: true, color: '000000' }, paragraph: { spacing: { before: 360, after: 200 } } },
+        heading2: { run: { size: base * 2, bold: true, italics: true, color: '000000' }, paragraph: { spacing: { before: 300, after: 160 } } },
       },
     },
     sections: [{ children: [...coverParas, ...front, ...children] }],

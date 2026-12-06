@@ -31,6 +31,7 @@ async function run(mode, work) {
 
 export const dbGet = (key) => run('readonly', (s) => s.get(key))
 export const dbSet = (key, value) => run('readwrite', (s) => s.put(value, key))
+export const dbKeys = () => run('readonly', (s) => s.getAllKeys())
 export const dbDel = (key) => run('readwrite', (s) => s.delete(key))
 
 // Lấy toàn bộ dữ liệu (dùng cho sao lưu)

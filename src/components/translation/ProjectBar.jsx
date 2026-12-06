@@ -1,4 +1,5 @@
-// Thanh chọn truyện (trên kệ sách) và chương (heading H1 của truyện), cùng các nút thao tác.
+// Thanh chọn truyện (trên kệ sách) và chương (heading H1 trong mục lục Novel Library), cùng các nút thao tác.
+// Tên chương không sửa ở đây: nó lấy từ ô DỊCH có định dạng H1 (lưu chương vào kệ thì tên được cập nhật).
 // Hai ô chọn chỉ hiện khi đã có dữ liệu: chưa có truyện nào thì chỉ có nút "+ truyện mới".
 export default function ProjectBar({ books, chapters, cur, onGoto, actions, status, onSaveShelf, savedAt }) {
   const hasBook = books.length > 0
@@ -19,7 +20,6 @@ export default function ProjectBar({ books, chapters, cur, onGoto, actions, stat
       <button className="btn small" onClick={actions.addBook}>＋ truyện mới</button>
       {hasBook && <button className="btn small" onClick={actions.addChapter}>＋ chương mới</button>}
       {hasBook && <button className="btn small ghost" onClick={actions.renameBook}>sửa tên truyện</button>}
-      {hasChap && <button className="btn small ghost" onClick={actions.renameChapter}>sửa tên chương</button>}
       {hasBook && <button className="btn small ghost" onClick={actions.deleteBook}>xóa truyện</button>}
       {hasChap && <button className="btn small ghost" onClick={actions.deleteChapter}>xóa chương</button>}
       {hasChap && <button className="btn small" onClick={onSaveShelf}>lưu chương vào kệ</button>}

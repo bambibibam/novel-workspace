@@ -8,8 +8,9 @@ import AbbrPanel from '../components/translation/AbbrPanel.jsx'
 import ProjectBar from '../components/translation/ProjectBar.jsx'
 import { loadAbbr } from '../services/abbrStore.js'
 import { loadLibIndex, createBook, removeBookEverywhere } from '../services/libraryStore.js'
-import { ensureChapterIds, chapterHasBody, putChapterContent, addChapterHeading, renameChapterHeading, removeChapter, renameBookTitle } from '../services/bookChapters.js'
-import { migrateDesk } from '../services/deskMigrate.js'
+import { chapterAsCells } from '../services/bookChapters.js'
+import { ensureChapterIds, chapterHasBody, putChapterContent, addChapterHeading, removeChapter, renameBookTitle } from '../services/bookChapters.js'
+import { migrateDesk, mergeLangDesks } from '../services/deskMigrate.js'
 import { blankRow, loadDeskState, saveDeskState, loadRows, saveRows, deleteRows } from '../services/deskStore.js'
 import FormatToolbar from '../components/common/FormatToolbar.jsx'
 
@@ -19,11 +20,14 @@ const plain = (h) => h.replace(/<(?:br|\/?(?:p|div|h[1-6]|blockquote))\b[^>]*>/g
 const countHan = (t) => (t.match(/\p{Script=Han}/gu) || []).length
 const countWords = (t) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length
 
-// Bàn dịch. lang='zh' → RAW | QT | DỊCH ; lang='en' → RAW | DỊCH.
+// Bàn dịch: RAW | DỊCH, và cột QT ở giữa nếu bật (ô "QT"). Dữ liệu vẫn lưu dưới khóa 'zh' như bản cũ để không phải chuyển đổi.
+const DESK_KEY = 'zh'
 // Truyện = truyện trên kệ sách; chương = heading H1 của truyện (dữ liệu RAW/QT/DỊCH gắn theo mã của heading).
-export default function TranslationDeskPage({ lang, active }) {
-  const zh = lang === 'zh'
-  const cols = zh ? ['raw', 'qt', 'vi'] : ['raw', 'vi']
+export default function TranslationDeskPage({ active }) {
+  const lang = DESK_KEY
+  const { settings, update: updateSettings } = useSettings()
+  const qt = !!settings.deskQt
+  const cols = qt ? ['raw', 'qt', 'vi'] : ['raw', 'vi']
   const titles = { raw: 'RAW', qt: 'QT', vi: 'DỊCH' }
   const [books, setBooks] = useState(null)       // truyện trên kệ (null = đang tải)
   const [chapters, setChapters] = useState([])   // chương của truyện đang mở: [{id, title}]
@@ -51,7 +55,6 @@ export default function TranslationDeskPage({ lang, active }) {
 
   const [abbrOpen, setAbbrOpen] = useState(false)
   const [typoOpen, setTypoOpen] = useState(false)
-  const { settings } = useSettings()
 
   // Nạp danh sách truyện + chương và mở truyện/chương mong muốn (mặc định: nơi mở gần nhất)
   const loadAll = async (pref) => {
@@ -64,13 +67,17 @@ export default function TranslationDeskPage({ lang, active }) {
     const want = pref.c || stRef.current.lastChapter[p]
     const c = chs.some((x) => x.id === want) ? want : chs[0] ? chs[0].id : null
     setCur({ p, c })
-    showData(c ? { p, c, rows: await loadRows(lang, p, c) } : null)
+    // Chương chưa có dữ liệu bàn dịch (nhập từ Word, hoặc mới tạo): dựng cột DỊCH từ nội dung chương trong truyện, RAW/QT để trống
+    let rows = c ? await loadRows(lang, p, c) : null
+    if (c && !rows) { const cells = await chapterAsCells(p, c); rows = cells && cells.length ? cells.map((vi) => ({ raw: '', qt: '', vi })) : [blankRow()] }
+    showData(c ? { p, c, rows } : null)
     setSt((s) => ({ ...s, current: { p, c }, lastChapter: c ? { ...s.lastChapter, [p]: c } : s.lastChapter }))
   }
   useEffect(() => {
     loadAbbr()
     ;(async () => {
-      await migrateDesk(lang) // chuyển dữ liệu cũ (nếu có) sang cấu trúc mới
+      await migrateDesk('zh'); await migrateDesk('en') // chuyển dữ liệu cũ (nếu có) sang cấu trúc mới
+      await mergeLangDesks()                            // gộp dữ liệu bàn dịch Anh vào bàn dịch chung
       const s = await loadDeskState(lang)
       stRef.current = s; setStRaw(s)
       await loadAll(s.current || {})
@@ -88,17 +95,14 @@ export default function TranslationDeskPage({ lang, active }) {
       const name = window.prompt('Tên truyện mới (sẽ xuất hiện trên kệ sách):'); if (!name || !name.trim()) return
       await flush(); loadAll({ p: await createBook(name.trim()) })
     },
+    // Chương mới xuất hiện ngay trong mục lục Novel Library với tên "Chương mới N", cho tới khi bạn đổi nội dung ô H1 rồi lưu vào kệ
     addChapter: async () => {
-      const name = window.prompt('Tên chương mới:', 'Chương ' + (chapters.length + 1)); if (!name || !name.trim()) return
-      await flush(); const id = await addChapterHeading(cur.p, name.trim()); loadAll({ p: cur.p, c: id })
+      const used = chapters.map((c) => /^Chương mới (\d+)$/i.exec(c.title)).filter(Boolean).map((m) => +m[1])
+      await flush(); const id = await addChapterHeading(cur.p, 'Chương mới ' + (Math.max(0, ...used) + 1)); loadAll({ p: cur.p, c: id })
     },
     renameBook: async () => {
       const name = window.prompt('Tên truyện:', bookTitle); if (!name || !name.trim()) return
       await renameBookTitle(cur.p, name.trim()); loadAll(cur)
-    },
-    renameChapter: async () => {
-      const name = window.prompt('Tên chương:', chapTitle); if (!name || !name.trim()) return
-      await renameChapterHeading(cur.p, cur.c, name.trim()); loadAll(cur)
     },
     deleteBook: async () => {
       if (!window.confirm(`Xóa truyện "${bookTitle}"? Truyện sẽ bị xóa khỏi kệ sách và Novel Library cùng toàn bộ nội dung và bản RAW/QT/DỊCH ở cả hai bàn dịch. Không thể hoàn tác.`)) return
@@ -146,14 +150,15 @@ export default function TranslationDeskPage({ lang, active }) {
       if (cols.some((c) => hasText(row[c])) && !window.confirm(`Xóa hàng ${i + 1} cùng nội dung của nó?`)) return
       setRows((r) => (r.length === 1 ? [blankRow()] : r.filter((_, k) => k !== i)))
     },
-    // Gộp hàng i với hàng i+1, từng cột nối vào nhau (RAW tiếng Trung nối liền, còn lại cách một dấu cách)
+    // Gộp hàng i với hàng i+1, từng cột nối vào nhau
     merge: (i) => {
       syncActive()
       setRows((r) => {
         if (i >= r.length - 1) return r
         const merged = {}
         ;['raw', 'qt', 'vi'].forEach((c) => {
-          const a = r[i][c], b = r[i + 1][c], sep = zh && c === 'raw' ? '' : ' '
+          const a = r[i][c], b = r[i + 1][c], han = /\p{Script=Han}/u
+          const sep = han.test(plain(a).trim().slice(-1)) && han.test(plain(b).trim().charAt(0)) ? '' : ' ' // chữ Hán nối liền, còn lại cách một dấu cách
           merged[c] = a && b ? a + sep + b : a || b
         })
         return [...r.slice(0, i), merged, ...r.slice(i + 2)]
@@ -177,6 +182,7 @@ export default function TranslationDeskPage({ lang, active }) {
   }
 
   // ---- Lưu chương vào kệ: chép cột DỊCH vào truyện, dưới heading của chương ----
+  // Ô H1 đầu tiên thành tên chương trong mục lục; ô H0 thành heading quyển; Quote và ô thường thành nội dung.
   // RAW, QT, DỊCH ở đây vẫn giữ nguyên để đối chiếu về sau. Xuống dòng trong một ô DỊCH được tách thành các đoạn riêng.
   const saveToShelf = async () => {
     syncActive()
@@ -186,16 +192,18 @@ export default function TranslationDeskPage({ lang, active }) {
     try {
       const had = await chapterHasBody(cur.p, cur.c)
       if (had === null) { tell('Không tìm thấy chương trong truyện (có thể đã bị xóa ở Novel Library).'); return }
-      if (had && !window.confirm('Chương này đã có nội dung trong truyện. Lưu lại sẽ THAY nội dung đó (kể cả những chỉnh sửa bạn đã làm ở Novel Library). RAW, QT, DỊCH ở đây vẫn được giữ nguyên. Tiếp tục?')) return
-      await putChapterContent(cur.p, cur.c, items)
+      if (had === 'img' && !window.confirm('Chương này có ẢNH trong truyện. Bàn dịch chỉ chứa chữ nên lưu từ đây sẽ làm MẤT ảnh của chương. Tiếp tục?')) return
+      if (had === true && !window.confirm('Chương này đã có nội dung trong truyện. Lưu lại sẽ THAY nội dung đó (kể cả những chỉnh sửa bạn đã làm ở Novel Library). RAW, QT, DỊCH ở đây vẫn được giữ nguyên. Tiếp tục?')) return
+      const { hasTitle } = await putChapterContent(cur.p, cur.c, items)
+      setChapters(await ensureChapterIds(cur.p)) // tên chương có thể vừa đổi
       setSt((s) => ({ ...s, saved: { ...s.saved, [cur.c]: Date.now() } }))
-      tell('Đã lưu chương vào kệ sách.', true)
+      tell('Đã lưu chương vào kệ sách.' + (hasTitle ? '' : ' Chưa có ô định dạng H1 nên tên chương giữ nguyên trong mục lục.'), true)
     } catch (e) { tell('Lưu vào kệ thất bại: ' + e.message) }
   }
 
   const nRaw = rows.filter((r) => hasText(r.raw)).length
   const nQt = rows.filter((r) => hasText(r.qt)).length
-  const mismatch = zh && nRaw > 0 && nQt > 0 && nRaw !== nQt
+  const mismatch = qt && nRaw > 0 && nQt > 0 && nRaw !== nQt
 
   // Copy cột DỊCH: chỉ chữ thuần, mỗi đoạn một dòng, bỏ ô trống.
   const copyVi = async () => {
@@ -203,16 +211,20 @@ export default function TranslationDeskPage({ lang, active }) {
     try { await navigator.clipboard.writeText(text); setMsg('Đã copy bản dịch!') } catch { setMsg('Copy thất bại') }
     setTimeout(() => setMsg(''), 2000)
   }
-  const importCols = zh ? ['raw', 'qt'] : ['raw']
-  const counts = useMemo(() => ({
-    raw: rows.reduce((n, r) => n + (zh ? countHan(plain(r.raw)) : countWords(plain(r.raw))), 0),
-    vi: rows.reduce((n, r) => n + countWords(plain(r.vi)), 0),
-  }), [rows, zh])
+  const importCols = cols // nhập được cả RAW, QT (nếu bật) và DỊCH
+  // Bộ đếm: RAW có chữ Hán thì đếm chữ Hán, không thì đếm từ; DỊCH đếm từ (tách theo khoảng trắng, như Word)
+  const counts = useMemo(() => {
+    const han = rows.reduce((n, r) => n + countHan(plain(r.raw)), 0)
+    return {
+      raw: han > 0 ? { n: han, unit: 'chữ' } : { n: rows.reduce((n, r) => n + countWords(plain(r.raw)), 0), unit: 'từ' },
+      vi: { n: rows.reduce((n, r) => n + countWords(plain(r.vi)), 0), unit: 'từ' },
+    }
+  }, [rows])
   const fmt = (n) => n.toLocaleString('vi-VN')
   if (!books) return <p className="note">đang tải dữ liệu…</p>
   return (
     <>
-      <h1 className="page-title">{zh ? 'translation desk (trung)' : 'translation desk (anh)'}</h1>
+      <h1 className="page-title">translation desk</h1>
       <ProjectBar books={books} chapters={chapters} cur={cur} onGoto={goto} actions={actions} status={status} onSaveShelf={saveToShelf} savedAt={st.saved} />
       {notice && <p className={notice.ok ? 'ok-box' : 'warn-box'}>{notice.m}</p>}
       {!books.length && <p className="note">chưa có truyện nào, bấm "＋ truyện mới" để bắt đầu.</p>}
@@ -220,6 +232,7 @@ export default function TranslationDeskPage({ lang, active }) {
       {data && (
         <>
           <div className="import-bar">
+            <label className="check"><input type="checkbox" checked={qt} onChange={(e) => updateSettings('deskQt', e.target.checked)} /> cột QT</label>
             {importCols.map((c) => (
               <button key={c} className="btn small" onClick={() => setOpen(open === c ? null : c)}>nhập {titles[c].toLowerCase()}</button>
             ))}
@@ -235,7 +248,7 @@ export default function TranslationDeskPage({ lang, active }) {
           </FormatToolbar>
           <div ref={box} style={{ '--n': cols.length, ...typoVars(settings.typo, cols) }} onInput={() => { pending.current = true; setStatus('dirty') }}>
             <div className="t-head"><div />{cols.map((c) => (
-              <div key={c} className="t-title">{titles[c]}{c !== 'qt' && <span className="count">{fmt(counts[c])} {c === 'raw' && zh ? 'chữ' : 'từ'}</span>}</div>
+              <div key={c} className="t-title">{titles[c]}{c !== 'qt' && <span className="count">{fmt(counts[c].n)} {counts[c].unit}</span>}</div>
             ))}</div>
             {rows.map((r, i) => <TranslationRow key={data.c + ':' + i + ':' + (done.raw || 0) + ':' + (done.qt || 0)} index={i} row={r} cols={cols} onCellChange={changeCell} ops={ops} isLast={i === rows.length - 1} />)}
             <div className="add-row"><button className="btn small ghost" onClick={() => ops.add(rows.length - 1)}>＋ thêm hàng</button></div>

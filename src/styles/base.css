@@ -2,7 +2,7 @@
 body { margin: 0; background: var(--silver); color: var(--charcoal); font-family: var(--font); padding: 24px; }
 button { font-family: inherit; cursor: pointer; }
 .frame { max-width: 1200px; margin: 0 auto; background: var(--linen); border: 2px solid var(--blue); border-radius: 36px; box-shadow: 0 10px 0 #b3afaa; overflow: clip; }
-.navbar { display: flex; justify-content: space-between; align-items: center; padding: 22px 40px; background: linear-gradient(90deg, var(--silver) 0%, var(--silver-soft) 55%, var(--olive-soft) 100%); border-bottom: 2px solid var(--blue); }
+.navbar { display: flex; justify-content: center; align-items: center; padding: 22px 40px; background: linear-gradient(90deg, var(--silver) 0%, var(--silver-soft) 55%, var(--olive-soft) 100%); border-bottom: 2px solid var(--blue); }
 .brand { background: none; border: 0; color: var(--charcoal); font-style: italic; font-size: 26px; }
 .nav-links { display: flex; gap: 8px; }
 .nav-link { background: rgba(255,255,255,.35); border: 1px solid var(--blue); color: var(--charcoal); padding: 6px 16px; border-radius: 999px; font-style: italic; }

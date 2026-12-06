@@ -39,10 +39,9 @@ export default function HomePage({ onNavigate }) {
           {err && <p className="toast warn">{err}</p>}
         </div>
       </section>
-      <section className="cards three">
+      <section className="cards two">
         <article className="card"><h2>{s.card1Title}</h2><a className="link" onClick={() => onNavigate('library')}>{s.card1Link}</a></article>
-        <article className="card green"><h2>{s.card2Title}</h2><a className="link" onClick={() => onNavigate('deskZh')}>{s.card2Link}</a></article>
-        <article className="card"><h2>{s.card3Title}</h2><a className="link" onClick={() => onNavigate('deskEn')}>{s.card3Link}</a></article>
+        <article className="card green"><h2>{s.card2Title}</h2><a className="link" onClick={() => onNavigate('desk')}>{s.card2Link}</a></article>
       </section>
     </>
   )

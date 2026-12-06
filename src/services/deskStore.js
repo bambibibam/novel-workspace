@@ -10,6 +10,7 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 // Dữ liệu hàng: 'desk:{lang}:{idTruyện}:{idChương}' (idChương = mã gắn vào heading H1 của chương trong truyện)
 export const loadDeskState = async (lang) => ({ lastChapter: {}, saved: {}, ...((await dbGet('deskIndex:' + lang)) || {}) })
 export const saveDeskState = (lang, st) => dbSet('deskIndex:' + lang, st)
-export const loadRows = async (lang, p, c) => (await dbGet(rowsKey(lang, p, c))) || [blankRow()]
+// null nếu chương chưa có dữ liệu bàn dịch (khi đó trang tự dựng từ nội dung chương trong truyện)
+export const loadRows = async (lang, p, c) => (await dbGet(rowsKey(lang, p, c))) || null
 export const saveRows = (lang, p, c, rows) => dbSet(rowsKey(lang, p, c), rows)
 export const deleteRows = (lang, p, c) => dbDel(rowsKey(lang, p, c))

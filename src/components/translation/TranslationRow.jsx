@@ -1,5 +1,6 @@
 import { onPasteKeepFormat } from '../../utils/pasteKeepFormat.js'
 import { expandAbbr } from '../../utils/abbrExpand.js'
+import { ellipsis } from '../../utils/autocorrect.js'
 
 // Một hàng = một đoạn. 'cols' = ['raw','qt','vi'] hoặc ['raw','vi'].
 // Cột đầu: số thứ tự + các nút thao tác hàng (hiện khi rê chuột vào hàng).
@@ -21,7 +22,7 @@ export default function TranslationRow({ index, row, cols, onCellChange, ops, is
         <div key={c} className={'t-cell ' + c} contentEditable suppressContentEditableWarning
           data-row={index} data-col={c}
           onPaste={onPasteKeepFormat}
-          onKeyDown={c === 'vi' ? expandAbbr : undefined}
+          onKeyDown={c === 'vi' ? (e) => { ellipsis(e); expandAbbr(e) } : undefined}
           onBlur={(e) => onCellChange(index, c, e.currentTarget.innerText.trim() ? e.currentTarget.innerHTML : '')}
           dangerouslySetInnerHTML={{ __html: row[c] || '' }} />
       ))}

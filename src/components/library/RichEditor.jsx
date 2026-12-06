@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import FormatToolbar from '../common/FormatToolbar.jsx'
 import { onPasteKeepFormat } from '../../utils/pasteKeepFormat.js'
+import { ellipsis } from '../../utils/autocorrect.js'
 
 // Trình soạn thảo của Novel Library: định dạng chữ, heading, chèn ảnh (chỉnh cỡ + căn lề).
 // Heading: H0 (<h1>, tên quyển) lớn nhất, đậm + nghiêng; H1 (<h2>, tên chương) nhỏ hơn, đậm; Quote in nghiêng.
@@ -48,7 +49,7 @@ export default function RichEditor({ initialHtml, onChange, toolbarExtra }) {
         </div>
       )}
       <div ref={edRef} className="editor" contentEditable suppressContentEditableWarning
-        onPaste={onPasteKeepFormat} onClick={pick} onInput={emit}
+        onPaste={onPasteKeepFormat} onKeyDown={ellipsis} onClick={pick} onInput={emit}
         dangerouslySetInnerHTML={{ __html: initial }} />
     </section>
   )

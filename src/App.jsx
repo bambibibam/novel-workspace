@@ -6,7 +6,7 @@ import NovelLibraryPage from './pages/NovelLibraryPage.jsx'
 import ShelfPage from './pages/ShelfPage.jsx'
 import TranslationDeskPage from './pages/TranslationDeskPage.jsx'
 
-// Khung chung: thanh điều hướng + trang đang mở. page: 'home' | 'library' | 'deskZh' | 'deskEn' | 'shelf'
+// Khung chung: thanh điều hướng + trang đang mở. page: 'home' | 'library' | 'desk' | 'shelf'
 export default function App() {
   const [page, setPage] = useState('home')
   const [showSettings, setShowSettings] = useState(false)
@@ -16,9 +16,8 @@ export default function App() {
       <main className="content">
         {page === 'home' && <HomePage onNavigate={setPage} />}
         {page === 'library' && <NovelLibraryPage />}
-        {/* Hai bàn dịch luôn được giữ trong bộ nhớ (chỉ ẩn) để không mất nội dung khi chuyển trang */}
-        <div hidden={page !== 'deskZh'}><TranslationDeskPage lang="zh" active={page === 'deskZh'} /></div>
-        <div hidden={page !== 'deskEn'}><TranslationDeskPage lang="en" active={page === 'deskEn'} /></div>
+        {/* Bàn dịch luôn được giữ trong bộ nhớ (chỉ ẩn) để không mất nội dung khi chuyển trang */}
+        <div hidden={page !== 'desk'}><TranslationDeskPage active={page === 'desk'} /></div>
         {page === 'shelf' && <ShelfPage />}
       </main>
       {showSettings && <SettingsPanel onClose={() => setShowSettings(false)} />}

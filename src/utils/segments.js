@@ -34,3 +34,22 @@ export function statsFrom(heads) {
   }
 }
 export const statsOf = (html) => statsFrom(parseBook(html).heads)
+
+// Tên chương ("Chương ..." hoặc "Ngoại truyện ...") luôn là H1 (<h2>), dù trong file Word nó được đặt ở Heading 1.
+// Nhờ vậy chương nhập từ Word và chương tạo ở Translation Desk có cùng vị thế. Trả về số heading đã sửa.
+const CHAPTER = /^\s*(chương|ngoại\s+truyện)(?![\p{L}])/iu
+export function fixChapterLevelsDom(body) {
+  let n = 0
+  body.querySelectorAll('h1').forEach((h) => {
+    if (!CHAPTER.test(h.textContent.normalize('NFC'))) return
+    const e = h.ownerDocument.createElement('h2')
+    ;[...h.attributes].forEach((a) => e.setAttribute(a.name, a.value))
+    while (h.firstChild) e.appendChild(h.firstChild)
+    h.replaceWith(e); n++
+  })
+  return n
+}
+export function fixChapterLevels(html) {
+  const body = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body
+  return fixChapterLevelsDom(body) ? body.innerHTML : html
+}
