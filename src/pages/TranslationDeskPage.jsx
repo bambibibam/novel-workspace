@@ -9,7 +9,8 @@ import ProjectBar from '../components/translation/ProjectBar.jsx'
 import { loadAbbr, setAbbrBook } from '../services/abbrStore.js'
 import { loadLibIndex, createBook, removeBookEverywhere } from '../services/libraryStore.js'
 import { chapterAsCells } from '../services/bookChapters.js'
-import { ensureChapterIds, chapterHasBody, putChapterContent, addChapterHeading, removeChapter, renameBookTitle } from '../services/bookChapters.js'
+import { ensureChapterIds, chapterHasBody, putChapterContent, addChapterHeading, removeChapter, renameBookTitle, syncChapterVol, insertChapterAfter } from '../services/bookChapters.js'
+import { docxTableToRows } from '../services/docxTable.js'
 import { migrateDesk, mergeLangDesks } from '../services/deskMigrate.js'
 import { blankRow, loadDeskState, saveDeskState, loadRows, saveRows, deleteRows } from '../services/deskStore.js'
 import FormatToolbar from '../components/common/FormatToolbar.jsx'
@@ -19,6 +20,12 @@ const hasText = (html) => html.replace(/<[^>]+>/g, '').trim() !== ''
 const plain = (h) => h.replace(/<(?:br|\/?(?:p|div|h[1-6]|blockquote))\b[^>]*>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
 const countHan = (t) => (t.match(/\p{Script=Han}/gu) || []).length
 const countWords = (t) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length
+
+// Heading trong ô DỊCH: <h1> = H0 (quyển), <h2> = H1 (chương). Chỉ tính heading có chữ.
+const headsIn = (html, tag) => { const d = document.createElement('div'); d.innerHTML = html || ''; return [...d.querySelectorAll(tag)].filter((e) => e.textContent.trim()) }
+const firstHead = (htmls, tag) => { for (const h of htmls) { const e = headsIn(h, tag)[0]; if (e) return e.textContent.trim() } return '' }
+// Khối (đoạn/heading) trong ô mà con trỏ đang đứng
+const blockAt = (cell) => { const s = window.getSelection(); let n = s.rangeCount ? s.anchorNode : null; while (n && n.parentNode !== cell) n = n.parentNode; return n && n.nodeType === 1 ? n : null }
 
 // Bàn dịch: RAW | DỊCH, và cột QT ở giữa nếu bật (ô "QT"). Dữ liệu vẫn lưu dưới khóa 'zh' như bản cũ để không phải chuyển đổi.
 const DESK_KEY = 'zh'
@@ -46,8 +53,32 @@ export default function TranslationDeskPage({ active }) {
     const d = dataRef.current
     setStatus('saving')
     try { await saveRows(lang, d.p, d.c, d.rows); setStatus(pending.current ? 'dirty' : 'saved') } catch { setStatus('error') }
+    await syncHeads(d.p, d.c)
   }
-  const schedule = () => { pending.current = true; setStatus('dirty'); clearTimeout(timer.current); timer.current = setTimeout(flush, 500) }
+  const schedule = () => { pending.current = true; setStatus('dirty'); clearTimeout(timer.current); timer.current = setTimeout(flush, 500); scheduleHeadSync() }
+
+  // ---- Đồng bộ heading quyển (H0) sang mục lục Novel Library ----
+  // Nội dung ô đang gõ dở (chưa rời ô) được đọc thẳng từ màn hình để heading vừa bấm hiện ngay, không phải chờ.
+  const headTimer = useRef(null), lastVol = useRef({})
+  const liveRows = () => {
+    const rows = dataRef.current.rows.map((r) => ({ ...r }))
+    if (box.current && box.current.dataset.chap === dataRef.current.c)
+      box.current.querySelectorAll('.t-cell').forEach((c) => { const i = +c.dataset.row; if (rows[i]) rows[i][c.dataset.col] = c.innerText.trim() ? c.innerHTML : '' })
+    return rows
+  }
+  const syncHeads = async (p, c) => {
+    const d = dataRef.current
+    if (!d || d.p !== p || d.c !== c) return
+    const vol = firstHead(liveRows().map((r) => r.vi), 'h1')
+    const key = p + ':' + c
+    if (lastVol.current[key] === vol) return
+    lastVol.current[key] = vol
+    try { await syncChapterVol(p, c, vol) } catch { /* mục lục sẽ được cập nhật ở lần lưu sau */ }
+  }
+  const scheduleHeadSync = () => {
+    const d = dataRef.current; if (!d) return
+    clearTimeout(headTimer.current); headTimer.current = setTimeout(() => syncHeads(d.p, d.c), 600)
+  }
   const cancelSave = () => { clearTimeout(timer.current); pending.current = false }
   const setRows = (fn) => { const next = { ...dataRef.current, rows: fn(dataRef.current.rows) }; dataRef.current = next; setData(next); schedule() }
   const showData = (d) => { dataRef.current = d; setData(d); setDone({}); setChips({}); setOpen(null) }
@@ -118,6 +149,9 @@ export default function TranslationDeskPage({ active }) {
     },
   }
   const [open, setOpen] = useState(null)   // 'raw' | 'qt' | null: khung dán nào đang mở
+  const [rev, setRev] = useState(0)       // đổi số này để vẽ lại toàn bộ các hàng (sau khi nhập file Word)
+  const [busy, setBusy] = useState(false)
+  const wordInput = useRef(null), splitPlan = useRef(null)
   const [done, setDone] = useState({})     // số đoạn đã nhập mỗi cột (dùng làm khóa để vẽ lại các hàng sau khi nhập)
   const [chips, setChips] = useState({})   // thông báo "✓ RAW: N đoạn": chỉ hiện 10 giây rồi tự tắt
   const chipTimers = useRef({})
@@ -141,7 +175,7 @@ export default function TranslationDeskPage({ active }) {
 
   // ---- Thao tác hàng: thêm / xóa / gộp / tách. Mỗi thao tác chỉ đụng vào hàng được chọn. ----
   const [notice, setNotice] = useState(null)
-  const tell = (m, ok = false) => { setNotice({ m, ok }); setTimeout(() => setNotice(null), 3500) }
+  const tell = (m, ok = false) => { setNotice({ m, ok }); setTimeout(() => setNotice(null), Math.max(3500, m.length * 70)) }
   // Ghi nội dung ô đang gõ dở vào dữ liệu trước khi thao tác (vì ô chỉ lưu khi rời đi)
   const syncActive = () => {
     const a = document.activeElement
@@ -186,6 +220,82 @@ export default function TranslationDeskPage({ active }) {
       syncActive()
       setRows((r) => [...r.slice(0, i), { ...r[i], [col]: h1 }, { ...blankRow(), [col]: h2 }, ...r.slice(i + 1)])
     },
+  }
+
+  // ---- Định dạng heading ở ô DỊCH: mỗi chương chỉ có 1 H0 và 1 H1 ----
+  // H0 (<h1>): đã có H0 ở ô khác thì không cho thêm.
+  // H1 (<h2>): đã có H1 ở ô phía TRÊN thì hỏi xác nhận rồi tách từ ô này trở xuống (RAW - QT - DỊCH) thành chương mới.
+  //            đã có H1 ở ô phía DƯỚI thì không cho thêm (tách chương phải bấm H1 ở ô bên dưới H1 hiện có).
+  const newChapterTitle = () => {
+    const used = chapters.map((c) => /^Chương mới (\d+)$/i.exec(c.title)).filter(Boolean).map((m) => +m[1])
+    return 'Chương mới ' + (Math.max(0, ...used) + 1)
+  }
+  const beforeBlock = (tag) => {
+    splitPlan.current = null
+    if (tag !== 'h1' && tag !== 'h2') return
+    const a = document.activeElement
+    if (!a || a.dataset.row === undefined || a.dataset.col !== 'vi') return
+    const i = +a.dataset.row, blk = blockAt(a), name = tag === 'h1' ? 'H0' : 'H1'
+    if (blk && blk.tagName.toLowerCase() === tag) return // dòng này vốn đã là heading đó
+    if ([...a.querySelectorAll(tag)].some((e) => e.textContent.trim())) { tell(`Ô này đã có ${name} ở một dòng khác. Mỗi chương chỉ có 1 ${tag === 'h1' ? 'H0' : 'H1'}.`); return false }
+    const live = liveRows()
+    const others = live.map((r, j) => (j !== i && headsIn(r.vi, tag).length ? j : -1)).filter((j) => j >= 0)
+    if (tag === 'h1') {
+      if (others.length) { tell(`Chương này đã có H0 ở hàng ${others[0] + 1}. Mỗi chương chỉ có 1 H0, hãy đổi dòng đó về "Thường" trước nếu muốn đặt H0 ở đây.`); return false }
+      return
+    }
+    if (others.some((j) => j > i)) { tell(`Chương này đã có H1 ở hàng ${others.find((j) => j > i) + 1} (bên dưới). Mỗi chương chỉ có 1 H1; muốn tách chương hãy bấm H1 ở ô nằm bên dưới H1 hiện có.`); return false }
+    if (!others.length) return
+    const title = ((blk || a).textContent || '').trim()
+    const n = live.length - i
+    if (!window.confirm(`Chương "${chapTitle}" đã có heading H1 ở hàng ${others[0] + 1}.\n\nTách từ hàng ${i + 1} trở xuống (${n} hàng, gồm cả RAW - QT - DỊCH) thành chương mới "${title || '(chưa có tên)'}"?\n\nCác hàng phía trên vẫn ở lại chương hiện tại.`)) return false
+    splitPlan.current = { i, title }
+  }
+  const afterBlock = () => {
+    const plan = splitPlan.current; splitPlan.current = null
+    pending.current = true; setStatus('dirty'); scheduleHeadSync()
+    if (plan) splitChapter(plan.i)
+  }
+  const splitChapter = async (i) => {
+    const d = dataRef.current, p = d.p, c = d.c
+    const live = liveRows()
+    const keep = live.slice(0, i), moved = live.slice(i)
+    const title = (headsIn(live[i].vi, 'h2')[0] || { textContent: '' }).textContent.trim() || newChapterTitle()
+    clearTimeout(timer.current); clearTimeout(headTimer.current); pending.current = false
+    try {
+      // Thứ tự an toàn: tạo chương mới + chép phần tách ra TRƯỚC, rồi mới cắt bớt chương cũ (lỗi giữa chừng không mất dữ liệu)
+      const id = await insertChapterAfter(p, c, title)
+      await saveRows(lang, p, id, moved)
+      await saveRows(lang, p, c, keep)
+      const volOld = firstHead(keep.map((r) => r.vi), 'h1'), volNew = firstHead(moved.map((r) => r.vi), 'h1')
+      await syncChapterVol(p, c, volOld); await syncChapterVol(p, id, volNew)
+      lastVol.current[p + ':' + c] = volOld; lastVol.current[p + ':' + id] = volNew
+      await loadAll({ p, c: id })
+      tell(`Đã tách ${moved.length} hàng thành chương mới "${title}" và mở chương đó. Nhớ bấm "lưu chương vào kệ" cho cả hai chương để nội dung ở Novel Library khớp lại.`, true)
+    } catch (e) { tell('Tách chương thất bại: ' + e.message); loadAll({ p, c }) }
+  }
+
+  // ---- Nhập file Word: bảng 3 cột RAW | QT | DỊCH, mỗi ô của bảng = một ô ở đây; ô trắng giữ nguyên trắng ----
+  const importWord = async (e) => {
+    const f = e.target.files[0]; e.target.value = ''
+    if (!f) return
+    if (!/\.docx$/i.test(f.name)) { tell('Chỉ nhận file Word .docx.'); return }
+    setBusy(true)
+    try {
+      const { rows: nr, skippedHeader } = await docxTableToRows(f)
+      const filled = dataRef.current.rows.some((r) => ['raw', 'qt', 'vi'].some((c) => hasText(r[c])))
+      if (filled && !window.confirm(`Chương "${chapTitle}" đã có nội dung. Nhập file Word sẽ THAY toàn bộ RAW, QT, DỊCH của chương này bằng ${nr.length} hàng trong bảng. Tiếp tục?`)) return
+      cancelSave()
+      setRows(() => nr)
+      setRev((r) => r + 1); setDone({}); setChips({}); setOpen(null)
+      const n = (c) => nr.filter((r) => hasText(r[c])).length
+      if (n('qt') > 0 && !qt) updateSettings('deskQt', true) // có dữ liệu QT thì bật cột QT để thấy
+      const h1 = nr.reduce((k, r) => k + headsIn(r.vi, 'h2').length, 0), h0 = nr.reduce((k, r) => k + headsIn(r.vi, 'h1').length, 0)
+      let m = `Đã nhập ${nr.length} hàng từ "${f.name}": RAW ${n('raw')} ô, QT ${n('qt')} ô, DỊCH ${n('vi')} ô có chữ` + (skippedHeader ? ' (đã bỏ hàng tiêu đề).' : '.')
+      if (h1 > 1 || h0 > 1) m += ` Lưu ý: cột DỊCH có ${h0} H0 và ${h1} H1, trong khi mỗi chương chỉ nên có 1 H0 và 1 H1.`
+      tell(m, h1 <= 1 && h0 <= 1)
+    } catch (x) { tell('Không nhập được file Word: ' + x.message) }
+    finally { setBusy(false) }
   }
 
   // ---- Lưu chương vào kệ: chép cột DỊCH vào truyện, dưới heading của chương ----
@@ -243,21 +353,23 @@ export default function TranslationDeskPage({ active }) {
             {importCols.map((c) => (
               <button key={c} className="btn small" onClick={() => setOpen(open === c ? null : c)}>nhập {titles[c].toLowerCase()}</button>
             ))}
+            <button className="btn small" disabled={busy} onClick={() => wordInput.current.click()} title="Nhập file Word có 1 bảng 3 cột: RAW | QT | DỊCH">{busy ? 'đang đọc file…' : 'nhập file word'}</button>
+            <input ref={wordInput} type="file" accept=".docx" hidden onChange={importWord} />
             {importCols.filter((c) => chips[c] && open !== c).map((c) => (
               <span key={c} className="chip">✓ {titles[c]}: {chips[c]} đoạn</span>
             ))}
           </div>
           {open && <ImportPanel key={open} label={titles[open]} hasData={rows.some((r) => hasText(r[open]))} onImport={(p) => importCol(open, p)} onClose={() => setOpen(null)} />}
           {mismatch && <p className="warn-box">⚠ Số đoạn RAW ({nRaw}) và QT ({nQt}) không khớp. Các đoạn được xếp theo thứ tự hàng, hãy kiểm tra và chỉnh tay chỗ bị lệch.</p>}
-          <FormatToolbar scope=".t-cell.vi" blocks>
+          <FormatToolbar scope=".t-cell.vi" blocks onBeforeBlock={beforeBlock} onAfterBlock={afterBlock}>
             <span className="note-inline">định dạng ô DỊCH đang chọn</span>
             <button className="btn small" onClick={copyVi}>copy bản dịch</button><button className="btn small ghost" onClick={() => setAbbrOpen(true)}>gõ tắt</button><button className="btn small ghost" onClick={() => setTypoOpen(true)}>font &amp; chữ</button>{msg && <span className="toast">{msg}</span>}
           </FormatToolbar>
-          <div ref={box} style={{ '--n': cols.length, ...typoVars(settings.typo, cols) }} onInput={() => { pending.current = true; setStatus('dirty') }}>
+          <div ref={box} data-chap={data.c} style={{ '--n': cols.length, ...typoVars(settings.typo, cols) }} onInput={() => { pending.current = true; setStatus('dirty'); scheduleHeadSync() }}>
             <div className="t-head"><div />{cols.map((c) => (
               <div key={c} className="t-title">{titles[c]}{c !== 'qt' && <span className="count">{fmt(counts[c].n)} {counts[c].unit}</span>}</div>
             ))}</div>
-            {rows.map((r, i) => <TranslationRow key={data.c + ':' + i + ':' + (done.raw || 0) + ':' + (done.qt || 0)} index={i} row={r} cols={cols} onCellChange={changeCell} ops={ops} isLast={i === rows.length - 1} />)}
+            {rows.map((r, i) => <TranslationRow key={data.c + ':' + i + ':' + rev + ':' + (done.raw || 0) + ':' + (done.qt || 0)} index={i} row={r} cols={cols} onCellChange={changeCell} ops={ops} isLast={i === rows.length - 1} />)}
             <div className="add-row"><button className="btn small ghost" onClick={() => ops.add(rows.length - 1)}>＋ thêm hàng</button></div>
           </div>
         </>

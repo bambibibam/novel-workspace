@@ -148,3 +148,40 @@ export const renameBookTitle = (bookId, title) => serial(async () => {
   const body = parseBody(book.content)
   await commit(book, body)
 })
+
+// Đồng bộ heading quyển (H0) của một chương sang Novel Library mà KHÔNG đụng vào nội dung chương:
+// vol = tên quyển (có chữ) → tạo/cập nhật <h1 data-for> ngay trước heading chương; vol rỗng/null → xóa.
+// Các chương H1 đứng sau H0 này (cùng chương và các chương phía sau, tới khi có H0 mới) tự thành con của nó trong mục lục.
+// Trả về true nếu nội dung truyện có thay đổi.
+export const syncChapterVol = (bookId, hid, vol) => serial(async () => {
+  const book = await loadBook(bookId); if (!book) return false
+  const body = parseBody(book.content); normalize(body)
+  const h = findHead(body, hid); if (!h) return false
+  const want = (vol || '').trim()
+  const olds = [...body.querySelectorAll(volSel(hid))]
+  if (!want && !olds.length) return false
+  if (want && olds.length === 1 && olds[0].textContent.trim() === want && olds[0].nextElementSibling === h) return false
+  olds.forEach((x) => x.remove())
+  if (want) { const nh = body.ownerDocument.createElement('h1'); nh.dataset.for = hid; nh.textContent = want; h.parentNode.insertBefore(nh, h) }
+  await commit(book, body)
+  return true
+})
+
+// Tạo chương mới (heading H1 có mã riêng) NGAY SAU chương afterHid, tức là sau phần nội dung của chương đó và trước heading kế tiếp.
+// Trả về mã chương mới.
+export const insertChapterAfter = (bookId, afterHid, title) => serial(async () => {
+  const book = await loadBook(bookId); if (!book) throw new Error('Không tìm thấy truyện trên kệ.')
+  const body = parseBody(book.content); normalize(body)
+  const prev = findHead(body, afterHid)
+  const doc = body.ownerDocument
+  const h = doc.createElement('h2')
+  const id = uid(); h.dataset.hid = id; h.textContent = title
+  if (!prev) body.appendChild(h)
+  else {
+    let n = prev.nextSibling
+    while (n && !isHead(n)) n = n.nextSibling
+    prev.parentNode.insertBefore(h, n) // n = null → thêm vào cuối
+  }
+  await commit(book, body)
+  return id
+})

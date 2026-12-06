@@ -6,17 +6,21 @@ const BTN = [
   ['justifyLeft', '⇤', 'Căn trái'], ['justifyCenter', '↔', 'Căn giữa'], ['justifyRight', '⇥', 'Căn phải'], ['justifyFull', '≡', 'Căn đều (mặc định)'],
 ]
 
-export default function FormatToolbar({ scope, blocks = false, children }) {
-  const run = (cmd, val) => (e) => {
+// 'onBeforeBlock(tag)': gọi trước khi đổi kiểu khối (h1/h2/blockquote/p); trả về false thì KHÔNG áp dụng định dạng.
+// 'onAfterBlock(tag)': gọi ngay sau khi đã áp dụng. Cả hai là tùy chọn (Novel Library không dùng).
+export default function FormatToolbar({ scope, blocks = false, onBeforeBlock, onAfterBlock, children }) {
+  const run = (cmd, val, tag) => (e) => {
     e.preventDefault() // giữ nguyên vùng chọn trong ô văn bản
     const a = document.activeElement
     if (scope && !(a && a.closest && a.closest(scope))) return
+    if (tag && onBeforeBlock && onBeforeBlock(tag) === false) return
     document.execCommand(cmd, false, val)
+    if (tag && onAfterBlock) onAfterBlock(tag)
   }
   return (
     <div className="fmt-bar sticky-bar">
       {blocks && [['h1', 'H0'], ['h2', 'H1'], ['blockquote', 'Quote'], ['p', 'Thường']].map(([tag, label]) => (
-        <button key={tag} className="fmt-btn" onMouseDown={run('formatBlock', `<${tag}>`)}>{label}</button>
+        <button key={tag} className="fmt-btn" onMouseDown={run('formatBlock', `<${tag}>`, tag)}>{label}</button>
       ))}
       {BTN.map(([cmd, label, title]) => (
         <button key={cmd} className="fmt-btn" title={title} onMouseDown={run(cmd)}
