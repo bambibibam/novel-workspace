@@ -49,6 +49,10 @@ export const THEMES = [
   },
 ]
 export const DEFAULT_COLORS = THEMES[0].colors
+// Theme riêng do người dùng lưu từ Custom: tối đa 10 theme tính cả các theme có sẵn
+export const MAX_THEMES = 10
+export const MAX_SAVED = MAX_THEMES - THEMES.length
+export const SAVED_PREFIX = 'saved:'
 
 // Đẩy màu `col` về phía đậm hơn (nền sáng) hoặc nhạt hơn (nền tối), giữ nguyên sắc, cho tới khi đủ tương phản `min` với mọi nền trong `bgs`.
 function readable(col, bgs, min, dark) {
@@ -78,11 +82,16 @@ export function deriveColors(i) {
 }
 
 // Lấy bộ màu đang dùng (theme có sẵn hoặc custom). Mã custom sai định dạng thì lấy màu mặc định của vai trò đó.
-export function resolveTheme(theme, custom) {
-  if (theme === 'custom') {
+export function resolveTheme(theme, custom, saved = []) {
+  const fromFive = (src, id) => {
     const five = {}
-    CUSTOM_ROLES.forEach(([k]) => { five[k] = normHex(custom && custom[k]) || DEFAULT_COLORS[k] })
-    return { id: 'custom', colors: deriveColors(five), light: '#ffffff', x: {} }
+    CUSTOM_ROLES.forEach(([k]) => { five[k] = normHex(src && src[k]) || DEFAULT_COLORS[k] })
+    return { id, colors: deriveColors(five), light: '#ffffff', x: {} }
+  }
+  if (theme === 'custom') return fromFive(custom, 'custom')
+  if (typeof theme === 'string' && theme.startsWith(SAVED_PREFIX)) {
+    const t = saved.find((x) => SAVED_PREFIX + x.id === theme)
+    return t ? fromFive(t.colors, theme) : THEMES[0] // theme đã bị xóa thì về mặc định
   }
   return THEMES.find((t) => t.id === theme) || THEMES[0]
 }
@@ -126,8 +135,8 @@ export function themeVars(c, light = '#ffffff', x = {}) {
 }
 
 // Áp theme vào toàn trang (gọi mỗi khi đổi theme hoặc chỉnh màu).
-export function applyTheme(theme, custom) {
-  const t = resolveTheme(theme, custom)
+export function applyTheme(theme, custom, saved) {
+  const t = resolveTheme(theme, custom, saved)
   const root = document.documentElement
   const vars = themeVars(t.colors, t.light, t.x)
   Object.entries(vars).forEach(([k, val]) => root.style.setProperty(k, val))

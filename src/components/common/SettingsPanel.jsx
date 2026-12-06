@@ -33,7 +33,7 @@ export default function SettingsPanel({ onClose }) {
     if (!file || !window.confirm('Khôi phục sẽ THAY TOÀN BỘ dữ liệu hiện có bằng bản sao lưu. Tiếp tục?')) return
     try { await importBackup(file); window.location.reload() } catch (err) { setNote('Khôi phục thất bại: ' + err.message) }
   }
-  const doReset = () => { if (window.confirm('Khôi phục toàn bộ chữ, màu và font về mặc định?')) reset() }
+  const doReset = () => { if (window.confirm('Khôi phục toàn bộ chữ, màu và font về mặc định? (Các theme riêng đã lưu vẫn được giữ lại.)')) reset() }
   return (
     <div className="modal-bg" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>

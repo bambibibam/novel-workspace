@@ -12,8 +12,9 @@ export const defaultSettings = {
   deskQt: false, // bật cột QT ở Translation Desk
   autoCap: true,       // gõ: tự viết hoa đầu đoạn / sau dấu chấm
   smartQuotes: true,   // gõ: tự đổi " ' thành “ ” ‘ ’
-  theme: 'default',    // 'default' | 'blue' | 'mono' | 'red' | 'custom' (xem data/themes.js)
-  customColors: null,  // bộ màu tự chỉnh (khi theme = 'custom')
+  theme: 'default',    // 'default' | 'blue' | 'mono' | 'red' | 'custom' | 'saved:id' (xem data/themes.js)
+  customColors: null,  // bộ 5 màu tự chỉnh (khi theme = 'custom')
+  savedThemes: [],     // theme riêng đã lưu từ Custom: [{ id, name, colors: {5 màu} }], tối đa 6 (cùng 4 theme có sẵn = 10); chọn bằng theme = 'saved:' + id
   font: "'Palatino Linotype', Palatino, serif", // font có sẵn trong máy
   fontCustom: '',                            // tên font riêng (nếu có)
   // Font & chữ cho từng vùng. font: '' = mặc định, còn lại là id font đã tải lên.

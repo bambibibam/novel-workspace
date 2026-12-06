@@ -30,10 +30,10 @@ export function SettingsProvider({ children }) {
     document.documentElement.style.setProperty('--font', custom ? `'${custom}', ${settings.font}` : settings.font)
   }, [settings])
   // Áp màu + bật/tắt gõ tự động ngay khi có thay đổi (useLayoutEffect: tránh nháy màu cũ lúc mở web)
-  useLayoutEffect(() => { applyTheme(settings.theme, settings.customColors) }, [settings.theme, settings.customColors])
+  useLayoutEffect(() => { applyTheme(settings.theme, settings.customColors, settings.savedThemes) }, [settings.theme, settings.customColors, settings.savedThemes])
   useEffect(() => { setTypeAssist({ autoCap: settings.autoCap, smartQuotes: settings.smartQuotes }) }, [settings.autoCap, settings.smartQuotes])
   const update = (k, v) => setSettings((s) => ({ ...s, [k]: v }))
-  const reset = () => setSettings(defaultSettings)
+  const reset = () => setSettings((s) => ({ ...defaultSettings, savedThemes: s.savedThemes })) // theme riêng đã lưu được giữ lại
   return <Ctx.Provider value={{ settings, update, reset }}>{children}</Ctx.Provider>
 }
 export { KEY as SETTINGS_KEY }

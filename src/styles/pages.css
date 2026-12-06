@@ -218,3 +218,5 @@
 .color-label small { font-size: 11px; opacity: .75; }
 
 .toc .mini button.danger:hover { background: var(--c-soft); color: var(--t-soft); }
+.color-save { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.color-save input { flex: 1; font-family: inherit; padding: 8px; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-field); color: var(--t-field); }
