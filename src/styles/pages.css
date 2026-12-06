@@ -216,3 +216,5 @@
 .color-row .hex.bad { border-color: var(--warn-text); }
 .color-label { display: flex; flex-direction: column; font-size: 13px; }
 .color-label small { font-size: 11px; opacity: .75; }
+
+.toc .mini button.danger:hover { background: var(--c-soft); color: var(--t-soft); }

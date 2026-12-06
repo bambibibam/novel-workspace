@@ -6,7 +6,7 @@ import { useSettings } from '../context/SettingsContext.jsx'
 import { typoVars } from '../utils/typography.js'
 import AbbrPanel from '../components/translation/AbbrPanel.jsx'
 import ProjectBar from '../components/translation/ProjectBar.jsx'
-import { loadAbbr } from '../services/abbrStore.js'
+import { loadAbbr, setAbbrBook } from '../services/abbrStore.js'
 import { loadLibIndex, createBook, removeBookEverywhere } from '../services/libraryStore.js'
 import { chapterAsCells } from '../services/bookChapters.js'
 import { ensureChapterIds, chapterHasBody, putChapterContent, addChapterHeading, removeChapter, renameBookTitle } from '../services/bookChapters.js'
@@ -50,7 +50,7 @@ export default function TranslationDeskPage({ active }) {
   const schedule = () => { pending.current = true; setStatus('dirty'); clearTimeout(timer.current); timer.current = setTimeout(flush, 500) }
   const cancelSave = () => { clearTimeout(timer.current); pending.current = false }
   const setRows = (fn) => { const next = { ...dataRef.current, rows: fn(dataRef.current.rows) }; dataRef.current = next; setData(next); schedule() }
-  const showData = (d) => { dataRef.current = d; setData(d); setDone({}); setOpen(null) }
+  const showData = (d) => { dataRef.current = d; setData(d); setDone({}); setChips({}); setOpen(null) }
   const setSt = (fn) => { const n = fn(stRef.current); stRef.current = n; setStRaw(n); saveDeskState(lang, n) }
 
   const [abbrOpen, setAbbrOpen] = useState(false)
@@ -60,8 +60,9 @@ export default function TranslationDeskPage({ active }) {
   const loadAll = async (pref) => {
     const list = await loadLibIndex()
     setBooks(list)
-    if (!list.length) { setCur({ p: null, c: null }); setChapters([]); showData(null); return }
+    if (!list.length) { setAbbrBook(null); setCur({ p: null, c: null }); setChapters([]); showData(null); return }
     const p = pref.p && list.some((b) => b.id === pref.p) ? pref.p : list[0].id
+    setAbbrBook(p) // gõ tắt dùng bộ của truyện đang mở
     const chs = await ensureChapterIds(p)
     setChapters(chs)
     const want = pref.c || stRef.current.lastChapter[p]
@@ -117,7 +118,10 @@ export default function TranslationDeskPage({ active }) {
     },
   }
   const [open, setOpen] = useState(null)   // 'raw' | 'qt' | null: khung dán nào đang mở
-  const [done, setDone] = useState({})     // số đoạn đã nhập mỗi cột (hiện sau khi khung thu lại)
+  const [done, setDone] = useState({})     // số đoạn đã nhập mỗi cột (dùng làm khóa để vẽ lại các hàng sau khi nhập)
+  const [chips, setChips] = useState({})   // thông báo "✓ RAW: N đoạn": chỉ hiện 10 giây rồi tự tắt
+  const chipTimers = useRef({})
+  useEffect(() => () => Object.values(chipTimers.current).forEach(clearTimeout), [])
   const [msg, setMsg] = useState('')
   const box = useRef(null)
 
@@ -128,6 +132,9 @@ export default function TranslationDeskPage({ active }) {
       return Array.from({ length: n }, (_, i) => ({ ...(prev[i] || blankRow()), [col]: paras[i] || '' }))
     })
     setDone((d) => ({ ...d, [col]: paras.length }))
+    setChips((d) => ({ ...d, [col]: paras.length }))
+    clearTimeout(chipTimers.current[col])
+    chipTimers.current[col] = setTimeout(() => setChips((d) => { const n = { ...d }; delete n[col]; return n }), 10000)
     setOpen(null)
   }
   const changeCell = (i, col, html) => setRows((prev) => prev.map((r, k) => (k === i ? { ...r, [col]: html } : r)))
@@ -236,8 +243,8 @@ export default function TranslationDeskPage({ active }) {
             {importCols.map((c) => (
               <button key={c} className="btn small" onClick={() => setOpen(open === c ? null : c)}>nhập {titles[c].toLowerCase()}</button>
             ))}
-            {importCols.filter((c) => done[c] && open !== c).map((c) => (
-              <span key={c} className="chip">✓ {titles[c]}: {done[c]} đoạn</span>
+            {importCols.filter((c) => chips[c] && open !== c).map((c) => (
+              <span key={c} className="chip">✓ {titles[c]}: {chips[c]} đoạn</span>
             ))}
           </div>
           {open && <ImportPanel key={open} label={titles[open]} hasData={rows.some((r) => hasText(r[open]))} onImport={(p) => importCol(open, p)} onClose={() => setOpen(null)} />}
@@ -256,7 +263,7 @@ export default function TranslationDeskPage({ active }) {
         </>
       )}
       {typoOpen && <TypographyPanel areas={cols} onClose={() => setTypoOpen(false)} />}
-      {abbrOpen && <AbbrPanel onClose={() => setAbbrOpen(false)} />}
+      {abbrOpen && <AbbrPanel books={books} curBook={cur.p} onClose={() => setAbbrOpen(false)} />}
     </>
   )
 }

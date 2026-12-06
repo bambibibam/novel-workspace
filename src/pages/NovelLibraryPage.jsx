@@ -11,7 +11,11 @@ import { getFontData } from '../services/fontStore.js'
 import { typoVars } from '../utils/typography.js'
 import { shrinkImage, coverThumb } from '../utils/image.js'
 import { parseBook, statsFrom, fixChapterLevels } from '../utils/segments.js'
-import { uid } from '../services/deskStore.js'
+import { uid, deleteRows } from '../services/deskStore.js'
+import { dbGet, dbSet } from '../services/db.js'
+
+// Mã chương (data-hid trên heading <h2>) của một đoạn lớn, nếu có
+const segHid = (html) => { const m = /<h2\b[^>]*\bdata-hid="([^"]+)"/.exec(html); return m ? m[1] : null }
 
 const hasText = (html) => html.replace(/<(?!img)[^>]+>/g, '').trim() !== '' || /<img/.test(html)
 
@@ -31,6 +35,7 @@ export default function NovelLibraryPage() {
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const bookRef = useRef(null), listRef = useRef([]), viewRef = useRef(view), partsRef = useRef([])
+  const lastRef = useRef({ b: null, pos: {} }) // nơi mở gần nhất: truyện nào, và trong mỗi truyện là phần nào (lưu ở IndexedDB, khóa 'libLast')
   const timer = useRef(null), pending = useRef(false), hTimer = useRef(null)
   const fileInput = useRef(null)
   const coverInput = useRef(null)
@@ -60,30 +65,50 @@ export default function NovelLibraryPage() {
     if (cur && (cur.chapters !== st.chapters || cur.extras !== st.extras || cur.author !== b.author || cur.title !== b.title)) patchEntry(b.id, { title: b.title, author: b.author, ...st })
     return heads
   }
-  const openAll = () => { setView({ mode: 'all', seg: 0, title: '' }); setEditorHtml(bookRef.current.content); setEditorKey((k) => k + 1) }
+  // Ghi nhớ truyện + phần đang soạn để lần sau vào lại thì mở đúng chỗ đó
+  const remember = (pos) => {
+    const b = bookRef.current.id
+    lastRef.current = { b, pos: { ...lastRef.current.pos, [b]: pos } }
+    dbSet('libLast', lastRef.current).catch(() => {})
+  }
+  const openAll = () => { setView({ mode: 'all', seg: 0, title: '' }); setEditorHtml(bookRef.current.content); setEditorKey((k) => k + 1); remember({ mode: 'all' }) }
   const openSeg = (i) => {
     const { segs } = parseBook(bookRef.current.content)
     if (!segs[i]) return openAll()
     partsRef.current = segs.map((s) => s.html)
     setView({ mode: 'seg', seg: i, title: segs[i].title || 'mở đầu' })
     setEditorHtml(segs[i].html); setEditorKey((k) => k + 1)
+    remember({ mode: 'seg', hid: segHid(segs[i].html), title: segs[i].title, front: !segs[i].title })
   }
   const openHeading = (k) => { const { heads } = parseBook(bookRef.current.content); if (heads[k]) openSeg(heads[k].seg) }
   // Truyện không có heading → hiện cả truyện; có heading → hiện heading đầu tiên và nội dung của nó
   const showInitial = (content) => { const heads = refreshToc(content); if (heads.length) openSeg(parseBook(content).heads[0].seg); else openAll() }
+  // Mở lại đúng phần đã soạn lần trước (theo mã chương; không thấy thì theo tên; không còn nữa thì mở heading đầu tiên)
+  const restore = (content, pos) => {
+    if (!pos || pos.mode === 'all') return showInitial(content)
+    const heads = refreshToc(content)
+    const { segs } = parseBook(content)
+    let i = pos.hid ? segs.findIndex((x) => segHid(x.html) === pos.hid) : -1
+    if (i < 0 && pos.front && segs[0] && !segs[0].title) i = 0
+    if (i < 0 && pos.title) i = segs.findIndex((x) => x.title === pos.title)
+    if (i >= 0) openSeg(i); else if (heads.length) openSeg(heads[0].seg); else openAll()
+  }
   // Mở một truyện. Tên chương ("Chương...") luôn được đưa về H1 để chương nhập từ Word và từ bàn dịch cùng vị thế.
-  const show = (b) => {
+  const show = (b, pos) => {
     bookRef.current = b; setBook(b)
     const fixed = fixChapterLevels(b.content)
     if (fixed !== b.content) update({ content: fixed })
-    showInitial(bookRef.current.content)
+    if (pos) restore(bookRef.current.content, pos); else showInitial(bookRef.current.content)
   }
 
   useEffect(() => {
     (async () => {
       let idx = await loadLibIndex()
       if (!idx.length) { const b = newBook(uid(), 'truyện mới'); await saveBook(b); idx = [{ id: b.id, title: b.title }]; await saveLibIndex(idx) }
-      listRef.current = idx; setList(idx); show(await loadBook(idx[0].id))
+      // Vào lại thì mở truyện (và chương) mở gần nhất, không phải lúc nào cũng truyện đầu tiên
+      lastRef.current = { b: null, pos: {}, ...((await dbGet('libLast')) || {}) }
+      const id = idx.some((x) => x.id === lastRef.current.b) ? lastRef.current.b : idx[0].id
+      listRef.current = idx; setList(idx); show(await loadBook(id), lastRef.current.pos[id])
     })()
   }, [])
 
@@ -91,7 +116,7 @@ export default function NovelLibraryPage() {
   useEffect(() => () => { flush() }, [])
 
   // ---- Chọn / thêm / xóa sách ----
-  const goto = async (id) => { await flush(); show(await loadBook(id)) }
+  const goto = async (id) => { await flush(); show(await loadBook(id), lastRef.current.pos[id]) }
   const addBook = async () => {
     const title = window.prompt('Tên truyện mới:'); if (!title || !title.trim()) return
     await flush()
@@ -158,6 +183,36 @@ export default function NovelLibraryPage() {
     update({ content })
     refreshToc(content)
     if (v.mode === 'seg') openSeg(v.seg === s ? t : v.seg === t ? s : v.seg); else openAll()
+  }
+  // Xóa một heading của mục lục cùng phần nội dung bên dưới nó (chương: kèm heading quyển gắn riêng cho chương và bản RAW/QT/DỊCH ở bàn dịch)
+  const removeHeading = async (k) => {
+    const { segs, heads } = parseBook(bookRef.current.content)
+    const h = heads[k]; if (!h) return
+    const chap = h.level === 1
+    const hid = chap ? segHid(segs[h.seg].html) : null
+    const ask = chap
+      ? `Xóa chương "${h.text}"? Toàn bộ nội dung của chương này sẽ bị xóa khỏi truyện, cùng bản RAW/QT/DỊCH của nó ở Translation Desk. Không thể hoàn tác.`
+      : `Xóa heading quyển "${h.text}"? Chỉ heading này và phần nội dung ngay dưới nó bị xóa, các chương bên dưới vẫn giữ nguyên. Không thể hoàn tác.`
+    if (!window.confirm(ask)) return
+    const gone = new Set([h.seg])
+    if (hid) segs.forEach((x, i) => { // heading quyển gắn riêng cho chương này (data-for) đi theo chương
+      if (i === h.seg || !x.html.includes(`data-for="${hid}"`)) return
+      const d = new DOMParser().parseFromString(`<body>${x.html}</body>`, 'text/html').body
+      d.querySelectorAll(`h1[data-for="${hid}"]`).forEach((e) => e.remove())
+      if (hasText(d.innerHTML)) x.html = d.innerHTML; else gone.add(i)
+    })
+    const keep = segs.map((x, i) => i).filter((i) => !gone.has(i))
+    const v = viewRef.current
+    clearTimeout(hTimer.current)
+    const content = keep.map((i) => segs[i].html).join('')
+    update({ content })
+    if (hid) { try { await deleteRows('zh', bookRef.current.id, hid); await deleteRows('en', bookRef.current.id, hid) } catch { tell('Đã xóa chương nhưng chưa xóa hết bản RAW/QT/DỊCH ở bàn dịch.') } }
+    refreshToc(content)
+    if (v.mode === 'all' || !keep.length) return openAll()
+    // Đang soạn phần nào thì giữ nguyên phần đó; nếu chính phần đó bị xóa thì chuyển sang phần liền sau (hoặc phần cuối)
+    const at = keep.indexOf(v.seg)
+    const next = keep.findIndex((i) => i > v.seg)
+    openSeg(at >= 0 ? at : next >= 0 ? next : keep.length - 1)
   }
   // Nội dung sửa trong khung soạn thảo → ghép lại vào truyện, lưu, và cập nhật mục lục (chờ để không giật)
   const onEditorChange = (html) => {
@@ -257,14 +312,14 @@ export default function NovelLibraryPage() {
                 return (
                   <li key={i} className={'click toc-h' + h.level + (h.level === 1 && under ? ' indent' : '')}>
                     <span onClick={() => openHeading(i)}>{h.text}</span>
-                    <span className="mini"><button title="Đưa lên" onClick={() => moveHeading(i, -1)}>↑</button><button title="Đưa xuống" onClick={() => moveHeading(i, 1)}>↓</button></span>
+                    <span className="mini"><button title="Đưa lên" onClick={() => moveHeading(i, -1)}>↑</button><button title="Đưa xuống" onClick={() => moveHeading(i, 1)}>↓</button><button className="danger" title={h.level === 1 ? 'Xóa chương' : 'Xóa heading quyển'} onClick={() => removeHeading(i)}>✕</button></span>
                   </li>
                 )
               })
             })()}
           </ul>
           {!toc.heads.length && <p className="note-inline">chưa có heading. chọn một dòng trong khung soạn thảo rồi bấm H0 hoặc H1.</p>}
-          {!!toc.heads.length && <p className="note-inline">bấm vào một heading để soạn phần đó; ↑ ↓ để đổi thứ tự.</p>}
+          {!!toc.heads.length && <p className="note-inline">bấm vào một heading để soạn phần đó; ↑ ↓ để đổi thứ tự; ✕ để xóa.</p>}
         </section>
       </div>
       <RichEditor key={book.id + ':' + editorKey} initialHtml={editorHtml} onChange={onEditorChange}
