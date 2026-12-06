@@ -4,7 +4,7 @@ import { onPasteKeepFormat } from '../../utils/pasteKeepFormat.js'
 import { ellipsis } from '../../utils/autocorrect.js'
 
 // Trình soạn thảo của Novel Library: định dạng chữ, heading, chèn ảnh (chỉnh cỡ + căn lề).
-// Heading: H0 (<h1>, tên quyển) lớn nhất, đậm + nghiêng; H1 (<h2>, tên chương) nhỏ hơn, đậm; Quote in nghiêng.
+// Heading: H0 (<h1>, tên quyển) in hoa + đậm; H1 (<h2>, tên chương) đậm + nghiêng; Quote in nghiêng. Văn bản mặc định căn đều.
 // 'initialHtml' chỉ đọc MỘT lần khi khung được tạo (đổi nội dung từ ngoài: đổi 'key' của khung);
 // mỗi thay đổi được báo ra ngoài qua onChange(html).
 export default function RichEditor({ initialHtml, onChange, toolbarExtra }) {

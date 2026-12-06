@@ -7,11 +7,12 @@ import JSZip from 'jszip'
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const EXT = { 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/svg+xml': 'svg' }
 
-// Kiểu mặc định: H0 (<h1>) in hoa, H1 (<h2>) đậm + nghiêng, cùng cỡ lớn; Quote in nghiêng, căn giữa.
+// Kiểu mặc định: H0 (<h1>) in hoa + đậm, H1 (<h2>) đậm + nghiêng, cùng cỡ lớn; đoạn văn căn đều; Quote in nghiêng, căn giữa.
 // t = thiết lập chữ của Novel Library (giãn dòng, khoảng cách đoạn). Cỡ chữ không đặt cứng để người đọc tự chỉnh trên Kindle.
 const makeCss = (t = {}) => `body { line-height: ${t.line || 1.6}; }
-p { margin: 0 0 ${t.para ?? 0.8}em 0; }
-h1 { font-size: 2em; font-weight: normal; font-style: normal; text-transform: uppercase; margin: 1em 0 .6em 0; }
+p { margin: 0 0 ${t.para ?? 0.8}em 0; text-align: justify; }
+h1 { font-size: 2em; font-weight: bold; font-style: normal; text-transform: uppercase; margin: 1em 0 .6em 0; }
+h1, h2 { text-align: left; }
 h2 { font-size: 2em; font-weight: bold; font-style: italic; margin: 1em 0 .6em 0; }
 blockquote { font-style: italic; text-align: center; margin: 1em 0; }
 img { max-width: 100%; }

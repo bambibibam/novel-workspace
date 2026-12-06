@@ -1,15 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Navbar from './components/layout/Navbar.jsx'
 import SettingsPanel from './components/common/SettingsPanel.jsx'
 import HomePage from './pages/HomePage.jsx'
 import NovelLibraryPage from './pages/NovelLibraryPage.jsx'
 import ShelfPage from './pages/ShelfPage.jsx'
 import TranslationDeskPage from './pages/TranslationDeskPage.jsx'
+import { dbGet } from './services/db.js'
+import { applyFavicon } from './utils/favicon.js'
 
 // Khung chung: thanh điều hướng + trang đang mở. page: 'home' | 'library' | 'desk' | 'shelf'
 export default function App() {
   const [page, setPage] = useState('home')
   const [showSettings, setShowSettings] = useState(false)
+  // Icon tab trình duyệt = ảnh đại diện ở trang chủ (áp dụng ngay khi mở web, ở mọi trang)
+  useEffect(() => { dbGet('avatar').then(applyFavicon).catch(() => {}) }, [])
   return (
     <div className="frame">
       <Navbar page={page} onNavigate={setPage} onOpenSettings={() => setShowSettings(true)} />

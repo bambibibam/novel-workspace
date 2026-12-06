@@ -2,7 +2,7 @@ import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, Imag
 
 // Tạo file Word (.docx) từ nội dung HTML trong khung soạn thảo.
 // Giữ: đoạn, đậm/nghiêng/gạch chân, căn lề, H1/H2, danh sách (dạng đơn giản), bảng cơ bản, ảnh (kèm cỡ và căn lề).
-// Mặc định: H0 (<h1>) in hoa, H1 (<h2>) đậm + nghiêng, cùng cỡ lớn; Quote in nghiêng, căn giữa.
+// Mặc định: H0 (<h1>) in hoa + đậm, H1 (<h2>) đậm + nghiêng, cùng cỡ lớn; đoạn văn căn đều; Quote in nghiêng, căn giữa.
 // Cỡ chữ, giãn dòng và khoảng cách đoạn lấy từ thiết lập "font & chữ" của Novel Library; tên font không được nhúng vào Word.
 const IMG_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/gif': 'gif', 'image/bmp': 'bmp' }
 const ALIGN = { left: AlignmentType.LEFT, center: AlignmentType.CENTER, right: AlignmentType.RIGHT, justify: AlignmentType.JUSTIFIED }
@@ -59,8 +59,8 @@ async function blocks(n, ctx) {
     let k = 0
     for (const li of n.children) {
       const children = await runs(li, {}, ctx); k++
-      if (t === 'ul') out.push(new Paragraph({ bullet: { level: 0 }, children }))
-      else out.push(new Paragraph({ indent: { left: 720, hanging: 360 }, children: [new TextRun(`${k}. `), ...children] }))
+      if (t === 'ul') out.push(new Paragraph({ bullet: { level: 0 }, alignment: AlignmentType.JUSTIFIED, children }))
+      else out.push(new Paragraph({ indent: { left: 720, hanging: 360 }, alignment: AlignmentType.JUSTIFIED, children: [new TextRun(`${k}. `), ...children] }))
     }
     return out
   }
@@ -83,7 +83,7 @@ async function blocks(n, ctx) {
   const children = await runs(n, { i: bq }, ctx)
   if (!children.length) return []
   const onlyImg = n.querySelectorAll('img').length === 1 && !n.textContent.trim()
-  return [new Paragraph({ alignment: onlyImg ? imgAlign(n.querySelector('img')) : alignOf(n) || (bq ? AlignmentType.CENTER : undefined), children })]
+  return [new Paragraph({ alignment: onlyImg ? imgAlign(n.querySelector('img')) : alignOf(n) || (bq ? AlignmentType.CENTER : AlignmentType.JUSTIFIED), children })]
 }
 
 export async function buildDocx(book, opts = {}) {
@@ -121,8 +121,8 @@ export async function buildDocx(book, opts = {}) {
     styles: {
       default: {
         document: { run: { size: base }, paragraph: { spacing: { line: Math.round((t.line || 1.6) * 240), after: Math.round((t.para ?? 0.8) * px * 0.75 * 20) } } },
-        heading1: { run: { size: base * 2, bold: false, italics: false, allCaps: true, color: '000000' }, paragraph: { spacing: { before: 360, after: 200 } } },
-        heading2: { run: { size: base * 2, bold: true, italics: true, color: '000000' }, paragraph: { spacing: { before: 300, after: 160 } } },
+        heading1: { run: { size: base * 2, bold: true, italics: false, allCaps: true, color: '000000' }, paragraph: { alignment: AlignmentType.LEFT, spacing: { before: 360, after: 200 } } },
+        heading2: { run: { size: base * 2, bold: true, italics: true, color: '000000' }, paragraph: { alignment: AlignmentType.LEFT, spacing: { before: 300, after: 160 } } },
       },
     },
     sections: [{ children: [...coverParas, ...front, ...children] }],

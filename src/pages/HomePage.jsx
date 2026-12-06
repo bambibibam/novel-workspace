@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useSettings } from '../context/SettingsContext.jsx'
 import { shrinkImage } from '../utils/image.js'
 import { dbGet, dbSet, dbDel } from '../services/db.js'
+import { applyFavicon } from '../utils/favicon.js'
 
 // Trang chủ: khối chào (ảnh đại diện tải lên được) + ba thẻ. Nút lớn dẫn tới kệ sách.
 export default function HomePage({ onNavigate }) {
@@ -15,9 +16,9 @@ export default function HomePage({ onNavigate }) {
     const file = e.target.files[0]; e.target.value = ''
     if (!file) return
     if (!file.type.startsWith('image/')) { setErr('Hãy chọn một file ảnh.'); return }
-    try { const data = await shrinkImage(file, 900); await dbSet('avatar', data); setAvatar(data); setErr('') } catch (x) { setErr('Không tải được ảnh: ' + x.message) }
+    try { const data = await shrinkImage(file, 900); await dbSet('avatar', data); setAvatar(data); applyFavicon(data); setErr('') } catch (x) { setErr('Không tải được ảnh: ' + x.message) }
   }
-  const remove = async () => { if (window.confirm('Xóa ảnh đại diện?')) { await dbDel('avatar'); setAvatar(null) } }
+  const remove = async () => { if (window.confirm('Xóa ảnh đại diện?')) { await dbDel('avatar'); setAvatar(null); applyFavicon(null) } }
 
   return (
     <>

@@ -1,9 +1,9 @@
-// Thanh định dạng: in đậm / nghiêng / gạch chân / căn lề. Chỉ tác dụng lên ô đang được chọn.
+// Thanh định dạng: in đậm / nghiêng / gạch chân / căn lề (trái, giữa, phải, đều). Chỉ tác dụng lên ô đang được chọn.
 // 'scope' (tùy chọn): chỉ cho phép khi ô đang chọn khớp bộ chọn CSS này (ví dụ '.t-cell.vi').
 // 'blocks': thêm nút H0 (<h1>, tên quyển) / H1 (<h2>, tên chương) / Quote / văn bản thường.
 const BTN = [
   ['bold', 'B', 'In đậm'], ['italic', 'I', 'In nghiêng'], ['underline', 'U', 'Gạch chân'], ['strikeThrough', 'S', 'Gạch ngang chữ'],
-  ['justifyLeft', '⇤', 'Căn trái'], ['justifyCenter', '↔', 'Căn giữa'], ['justifyRight', '⇥', 'Căn phải'],
+  ['justifyLeft', '⇤', 'Căn trái'], ['justifyCenter', '↔', 'Căn giữa'], ['justifyRight', '⇥', 'Căn phải'], ['justifyFull', '≡', 'Căn đều (mặc định)'],
 ]
 
 export default function FormatToolbar({ scope, blocks = false, children }) {
