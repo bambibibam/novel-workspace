@@ -1,13 +1,35 @@
-/* TẤT CẢ màu nằm ở đây (palette: Soft Linen / Warm Silver / Dusty Olive / Dusk Blue / Charcoal Blue). */
+/* TẤT CẢ màu của web được đặt ở đây dưới dạng biến CSS, và được chọn/đổi trong data/themes.js
+   (bảng Tùy chỉnh → Tùy chỉnh màu). Các giá trị dưới đây là theme MẶC ĐỊNH, chỉ để trang hiển thị đúng ngay
+   từ khung hình đầu tiên; ngay khi web chạy, themes.js ghi đè lại theo theme bạn đã chọn.
+   Quy ước: --c-* = màu nền/viền/nhấn, --t-* = màu CHỮ tự tính cho từng loại nền (nền tối → chữ sáng),
+   --ink-* = màu nhấn dùng làm chữ (liên kết, tiêu đề nhỏ). */
 :root {
-  --linen: #eeeae0;        /* nền khung chính */
-  --linen-light: #f7f4ec;
-  --silver: #cac6c2;       /* nền ngoài, viền nhạt */
-  --silver-soft: #e3dfd6;
-  --olive: #697247;
-  --olive-soft: #e2e5d3;
-  --blue: #304b7b;
-  --charcoal: #242a34;     /* màu chữ */
+  --c-page: #cac6c2;
+  --c-frame: #eeeae0;
+  --c-surface: #f6f3ec;
+  --c-field: #ffffff;
+  --c-soft: #e3dfd6;
+  --c-alt: #e2e5d3;
+  --c-btn: #cac6c2;
+  --c-accent: #304b7b;
+  --c-accent2: #697247;
+  --c-text: #242a34;
+  --c-line: #cac6c2;
+  --t-page: #242a34;
+  --t-frame: #242a34;
+  --t-surface: #242a34;
+  --t-field: #242a34;
+  --t-soft: #242a34;
+  --t-alt: #242a34;
+  --t-btn: #242a34;
+  --ink-accent: #304b7b;
+  --ink-accent2: #697247;
+  --c-line-strong: #b9b4a8;
+  --c-shadow: #aab4c8;
+  --c-shadow2: #c3c9a8;
+  --c-frame-shadow: #b3afaa;
+  --c-field-a: rgba(255,255,255,0.35);
+  --warn-text: #8a3b2e;
   /* --font được đặt tự động từ phần Tùy chỉnh */
   --font: 'Palatino Linotype', Palatino, serif;
 }

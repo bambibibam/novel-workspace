@@ -1,5 +1,7 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react'
 import { defaultSettings } from '../data/defaultSettings.js'
+import { applyTheme } from '../data/themes.js'
+import { setTypeAssist } from '../utils/typeAssist.js'
 
 const KEY = 'novel-workspace-settings' // tên ngăn lưu trong trình duyệt
 const Ctx = createContext(null)
@@ -27,6 +29,9 @@ export function SettingsProvider({ children }) {
     const custom = settings.fontCustom.trim()
     document.documentElement.style.setProperty('--font', custom ? `'${custom}', ${settings.font}` : settings.font)
   }, [settings])
+  // Áp màu + bật/tắt gõ tự động ngay khi có thay đổi (useLayoutEffect: tránh nháy màu cũ lúc mở web)
+  useLayoutEffect(() => { applyTheme(settings.theme, settings.customColors) }, [settings.theme, settings.customColors])
+  useEffect(() => { setTypeAssist({ autoCap: settings.autoCap, smartQuotes: settings.smartQuotes }) }, [settings.autoCap, settings.smartQuotes])
   const update = (k, v) => setSettings((s) => ({ ...s, [k]: v }))
   const reset = () => setSettings(defaultSettings)
   return <Ctx.Provider value={{ settings, update, reset }}>{children}</Ctx.Provider>
