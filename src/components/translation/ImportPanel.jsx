@@ -17,7 +17,7 @@ export default function ImportPanel({ label, hasData, onImport, onClose }) {
   return (
     <div className="import-panel">
       <div className="import-head">dán văn bản {label} vào khung dưới</div>
-      <div ref={ref} className="import-box" contentEditable suppressContentEditableWarning onPaste={onPasteKeepFormat} />
+      <div ref={ref} className="import-box" contentEditable suppressContentEditableWarning spellCheck={false} onPaste={onPasteKeepFormat} />
       <div className="import-actions">
         <button className="btn small" onClick={run}>chia đoạn</button>
         <button className="btn small ghost" onClick={onClose}>hủy</button>

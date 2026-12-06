@@ -292,7 +292,7 @@ export default function NovelLibraryPage() {
           </div>
           <label>tên truyện<input value={book.title} onChange={(e) => setInfo('title', e.target.value)} /></label>
           <label>tác giả<input value={book.author} onChange={(e) => setInfo('author', e.target.value)} /></label>
-          <label>giới thiệu<textarea rows="4" value={book.description} onChange={(e) => setInfo('description', e.target.value)} /></label>
+          <label>giới thiệu<textarea rows="4" spellCheck={false} value={book.description} onChange={(e) => setInfo('description', e.target.value)} /></label>
           <label className="check"><input type="checkbox" disabled={!settings.typo.lib.font} checked={!!settings.typo.lib.embed && !!settings.typo.lib.font}
             onChange={(e) => updateSettings('typo', { ...settings.typo, lib: { ...settings.typo.lib, embed: e.target.checked } })} /> nhúng font vào EPUB</label>
           <p className="note-inline">{settings.typo.lib.font ? 'Chỉ nhúng khi giấy phép font cho phép. Kindle có thể bỏ qua font nhúng.' : 'chọn font riêng ở "font & chữ" để bật nhúng font.'}</p>

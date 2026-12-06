@@ -14,7 +14,7 @@ function Cell({ html, ...props }) {
     if (!html && !el.innerText.trim()) return // ô trống mà trình duyệt để lại <br>: giữ nguyên
     el.innerHTML = html
   }, [html])
-  return <div ref={ref} contentEditable suppressContentEditableWarning {...props} />
+  return <div ref={ref} contentEditable suppressContentEditableWarning spellCheck={false} {...props} />
 }
 
 // Một hàng = một đoạn. 'cols' = ['raw','qt','vi'] hoặc ['raw','vi'].

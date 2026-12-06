@@ -48,7 +48,7 @@ export default function RichEditor({ initialHtml, onChange, toolbarExtra }) {
           <button className="fmt-btn" onClick={() => align('right')}>⇥</button>
         </div>
       )}
-      <div ref={edRef} className="editor" contentEditable suppressContentEditableWarning
+      <div ref={edRef} className="editor" contentEditable suppressContentEditableWarning spellCheck={false}
         onPaste={onPasteKeepFormat} onKeyDown={ellipsis} onClick={pick} onInput={emit}
         dangerouslySetInnerHTML={{ __html: initial }} />
     </section>
