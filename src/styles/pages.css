@@ -89,6 +89,11 @@
 .project-bar { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 6px; }
 .project-bar select { font-family: inherit; padding: 6px 10px; border: 1px solid var(--c-accent); border-radius: 8px; background: var(--c-field); color: var(--t-field); }
 .save-state { font-size: 13px; margin-left: 8px; }
+/* Novel Library: tất cả box trên một hàng, ô chọn truyện giãn ra lấp chỗ trống */
+.lib-bar { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.lib-bar select { flex: 1 1 200px; min-width: 0; }
+.lib-bar .btn { flex: none; white-space: nowrap; }
+.lib-bar .save-state { flex: none; margin-left: 4px; white-space: nowrap; }
 .save-state.saved { color: var(--ink-accent2); } .save-state.error { color: var(--warn-text); }
 
 /* Thao tác hàng */
@@ -239,7 +244,12 @@
    Cột số thứ tự rộng 64px + khoảng cách 12px = 76px là phần thụt vào bên trái. Hàng "lưu chương vào kệ" và thanh nhập vẫn căn giữa. ---- */
 .pb-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-left: 76px; }
 .pb-main.solo { justify-content: center; padding-left: 0; }
-.pb-main select { max-width: 280px; }
+.pb-main button { flex: none; white-space: nowrap; }
+.pb-main select { flex: none; min-width: 0; }
+.pb-book { --short-w: 200px; width: var(--short-w); }
+.pb-chap { --short-w: 150px; width: var(--short-w); }
+/* tên quá dài: ô chọn chiếm trọn một hàng (từ mép trái ô RAW tới mép phải ô DỊCH), các box còn lại xuống hàng */
+.pb-main select.own-row { width: 100%; }
 .pb-save { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
 .fmt-bar.desk-bar { justify-content: space-between; padding-left: 76px; }
 .desk-bar .fmt-extra { display: contents; }

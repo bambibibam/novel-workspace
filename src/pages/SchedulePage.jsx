@@ -19,7 +19,7 @@ function Ring({ pct }) {
   )
 }
 
-// Trang Translate Schedule: lịch tháng, việc hôm nay, mục tiêu tháng, thống kê ngày/chuỗi.
+// Trang Translation Schedule: lịch tháng, việc hôm nay, mục tiêu tháng, thống kê ngày/chuỗi.
 export default function SchedulePage() {
   const { settings: s } = useSettings()
   const [data, setData] = useState({ plans: [], done: {} })

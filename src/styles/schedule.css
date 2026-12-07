@@ -1,4 +1,4 @@
-/* Translate Schedule. Mọi màu lấy từ biến theme (--c-*, --t-*, --ink-*, --dot-*), nên đổi theme là đổi theo. */
+/* Translation Schedule. Mọi màu lấy từ biến theme (--c-*, --t-*, --ink-*, --dot-*), nên đổi theme là đổi theo. */
 .sch-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .sch-col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 @media (max-width: 900px) { .sch-layout { grid-template-columns: minmax(0, 1fr); } }

@@ -258,7 +258,7 @@ export default function NovelLibraryPage() {
   return (
     <div style={typoVars(settings.typo, ['lib'])}>
       <h1 className="page-title">novel library</h1>
-      <div className="project-bar">
+      <div className="project-bar lib-bar">
         <select value={book.id} onChange={(e) => goto(e.target.value)}>{list.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select>
         <button className="btn small" onClick={addBook}>＋ truyện</button>
         <button className="btn small ghost" onClick={removeBook}>xóa truyện</button>

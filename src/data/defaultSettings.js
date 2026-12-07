@@ -1,6 +1,6 @@
 // Giá trị mặc định của mọi dòng chữ có thể tùy chỉnh. Muốn thêm ô tùy chỉnh mới: thêm vào đây và vào FIELDS.
 export const defaultSettings = {
-  navHome: 'trang chủ', navLibrary: 'novel library', navDesk: 'translation desk', navSchedule: 'translate schedule', navShelf: 'kệ sách',
+  navHome: 'trang chủ', navLibrary: 'novel library', navDesk: 'translation desk', navSchedule: 'translation schedule', navShelf: 'kệ sách',
   eyebrow: 'THƯ VIỆN CỦA BAMBI',
   heroTitle: 'bambibibam',
   heroIntro: 'giới thiệu....',
@@ -8,8 +8,8 @@ export const defaultSettings = {
   enterButton: 'kệ sách',
   card1Title: 'novel library', card1Link: 'mở kho truyện →',
   card2Title: 'translation desk', card2Link: 'mở bàn dịch →',
-  card3Title: 'translate schedule', card3Link: 'mở lịch dịch →',
-  scheduleTitle: 'translate schedule',
+  card3Title: 'translation schedule', card3Link: 'mở lịch dịch →',
+  scheduleTitle: 'translation schedule',
   shelfTitle: 'kệ sách',
   deskQt: false, // bật cột QT ở Translation Desk
   autoCap: true,       // gõ: tự viết hoa đầu đoạn / sau dấu chấm
