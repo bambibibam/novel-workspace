@@ -5,6 +5,7 @@ import TypographyPanel from '../components/common/TypographyPanel.jsx'
 import { useSettings } from '../context/SettingsContext.jsx'
 import { typoVars } from '../utils/typography.js'
 import AbbrPanel from '../components/translation/AbbrPanel.jsx'
+import NamesPanel from '../components/translation/NamesPanel.jsx'
 import ProjectBar from '../components/translation/ProjectBar.jsx'
 import { loadAbbr, setAbbrBook } from '../services/abbrStore.js'
 import { loadLibIndex, createBook, removeBookEverywhere } from '../services/libraryStore.js'
@@ -85,6 +86,7 @@ export default function TranslationDeskPage({ active }) {
   const setSt = (fn) => { const n = fn(stRef.current); stRef.current = n; setStRaw(n); saveDeskState(lang, n) }
 
   const [abbrOpen, setAbbrOpen] = useState(false)
+  const [namesOpen, setNamesOpen] = useState(false)
   const [typoOpen, setTypoOpen] = useState(false)
 
   // Nạp danh sách truyện + chương và mở truyện/chương mong muốn (mặc định: nơi mở gần nhất)
@@ -400,7 +402,7 @@ export default function TranslationDeskPage({ active }) {
           {mismatch && <p className="warn-box">⚠ Số đoạn RAW ({nRaw}) và QT ({nQt}) không khớp. Các đoạn được xếp theo thứ tự hàng, hãy kiểm tra và chỉnh tay chỗ bị lệch.</p>}
           <FormatToolbar scope=".t-cell.vi" blocks onBeforeBlock={beforeBlock} onAfterBlock={afterBlock}>
             <span className="note-inline">định dạng ô DỊCH đang chọn</span>
-            <button className="btn small" onClick={copyVi}>copy bản dịch</button><button className="btn small ghost" onClick={() => setAbbrOpen(true)}>gõ tắt</button><button className="btn small ghost" onClick={() => setTypoOpen(true)}>font &amp; chữ</button>{msg && <span className="toast">{msg}</span>}
+            <button className="btn small" onClick={copyVi}>copy bản dịch</button><button className="btn small ghost" onClick={() => setNamesOpen(true)}>bảng tên</button><button className="btn small ghost" onClick={() => setAbbrOpen(true)}>gõ tắt</button><button className="btn small ghost" onClick={() => setTypoOpen(true)}>font &amp; chữ</button>{msg && <span className="toast">{msg}</span>}
           </FormatToolbar>
           <div ref={box} data-chap={data.c} style={{ '--n': cols.length, ...typoVars(settings.typo, cols) }} onInput={() => { pending.current = true; setStatus('dirty'); scheduleHeadSync() }}>
             <div className="t-head"><div />{cols.map((c) => (
@@ -412,6 +414,7 @@ export default function TranslationDeskPage({ active }) {
         </>
       )}
       {typoOpen && <TypographyPanel areas={cols} onClose={() => setTypoOpen(false)} />}
+      {namesOpen && <NamesPanel books={books} curBook={cur.p} onClose={() => setNamesOpen(false)} />}
       {abbrOpen && <AbbrPanel books={books} curBook={cur.p} onClose={() => setAbbrOpen(false)} />}
     </>
   )

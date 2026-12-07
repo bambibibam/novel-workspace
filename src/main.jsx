@@ -8,6 +8,7 @@ import './styles/theme.css'
 import './styles/base.css'
 import './styles/pages.css'
 import './styles/schedule.css'
+import './styles/names.css'
 
 installTypeAssist()
 ReactDOM.createRoot(document.getElementById('root')).render(
