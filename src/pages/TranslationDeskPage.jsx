@@ -389,6 +389,7 @@ export default function TranslationDeskPage({ active }) {
         <>
           <div className="import-bar">
             <label className="check"><input type="checkbox" checked={qt} onChange={(e) => updateSettings('deskQt', e.target.checked)} /> cột QT</label>
+            <span className="bar-sep" />
             {importCols.map((c) => (
               <button key={c} className="btn small" onClick={() => setOpen(open === c ? null : c)}>nhập {titles[c].toLowerCase()}</button>
             ))}
@@ -401,8 +402,11 @@ export default function TranslationDeskPage({ active }) {
           {open && <ImportPanel key={open} label={titles[open]} hasData={rows.some((r) => hasText(r[open]))} onImport={(p) => importCol(open, p)} onClose={() => setOpen(null)} />}
           {mismatch && <p className="warn-box">⚠ Số đoạn RAW ({nRaw}) và QT ({nQt}) không khớp. Các đoạn được xếp theo thứ tự hàng, hãy kiểm tra và chỉnh tay chỗ bị lệch.</p>}
           <FormatToolbar scope=".t-cell.vi" blocks onBeforeBlock={beforeBlock} onAfterBlock={afterBlock}>
-            <span className="note-inline">định dạng ô DỊCH đang chọn</span>
-            <button className="btn small" onClick={copyVi}>copy bản dịch</button><button className="btn small ghost" onClick={() => setNamesOpen(true)}>bảng tên</button><button className="btn small ghost" onClick={() => setAbbrOpen(true)}>gõ tắt</button><button className="btn small ghost" onClick={() => setTypoOpen(true)}>font &amp; chữ</button>{msg && <span className="toast">{msg}</span>}
+            <button className="btn small copy-btn" onClick={copyVi}>{msg || 'copy bản dịch'}</button>
+            <span className="bar-sep" />
+            <button className="btn small ghost" onClick={() => setNamesOpen(true)}>bảng tên</button>
+            <button className="btn small ghost" onClick={() => setAbbrOpen(true)}>gõ tắt</button>
+            <button className="btn small ghost" onClick={() => setTypoOpen(true)}>font &amp; chữ</button>
           </FormatToolbar>
           <div ref={box} data-chap={data.c} style={{ '--n': cols.length, ...typoVars(settings.typo, cols) }} onInput={() => { pending.current = true; setStatus('dirty'); scheduleHeadSync() }}>
             <div className="t-head"><div />{cols.map((c) => (

@@ -69,3 +69,25 @@
   .nm-side { width: auto; max-height: 150px; }
   .nm-table { table-layout: auto; min-width: 640px; }
 }
+
+/* ---- Dán bảng từ Excel ---- */
+.nm-bar .btn.on { background: var(--c-soft); color: var(--t-soft); border-style: solid; }
+.nm-msg { font-size: 12px; color: var(--ink-accent2); }
+.nm-import { flex: none; max-height: 62%; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 2px dashed var(--c-accent); border-radius: 12px; background: var(--c-surface); color: var(--t-surface); }
+.nm-import-head { display: flex; align-items: center; gap: 12px; }
+.nm-import-head b { font-style: italic; font-weight: 400; font-size: 15px; color: var(--ink-accent); }
+.nm-hint { flex: 1; font-size: 12px; opacity: .7; }
+.nm-paste { width: 100%; box-sizing: border-box; min-height: 74px; max-height: 120px; padding: 10px 12px; border: 1px solid var(--c-line-strong); border-radius: 10px; background: var(--c-field); color: var(--t-field); font: 13px/1.5 ui-monospace, Consolas, monospace; resize: vertical; white-space: pre; overflow: auto; }
+.nm-paste:focus { outline: 2px solid var(--c-accent); outline-offset: -1px; }
+.nm-import-opts { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.nm-count-inline { padding: 2px 12px; border-radius: 999px; border: 1px solid var(--c-accent2); background: var(--c-alt); color: var(--t-alt); font-size: 12px; }
+.nm-seg { display: inline-flex; margin-left: auto; }
+.nm-seg button { padding: 5px 14px; font: inherit; font-size: 13px; border: 1px solid var(--c-accent); background: var(--c-field); color: var(--t-field); cursor: pointer; }
+.nm-seg button:first-child { border-radius: 8px 0 0 8px; } .nm-seg button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+.nm-seg button.on { background: var(--c-soft); color: var(--t-soft); font-weight: 700; box-shadow: inset 0 -2px 0 var(--c-accent); }
+.nm-prev { overflow: auto; border: 1px solid var(--c-line-strong); border-radius: 10px; background: var(--c-field); }
+.nm-prev .nm-table th { position: static; font-size: 12px; }
+.nm-prev .nm-table th .nm-select { display: block; width: 100%; margin-top: 6px; padding: 3px 6px; font-size: 11px; font-weight: 400; }
+.nm-prev-cell { padding: 7px 12px; font-size: 13px; line-height: 1.4; white-space: pre-wrap; max-height: 4.2em; overflow: hidden; color: var(--t-field); }
+.nm-warn { margin: 0; font-size: 12px; color: var(--warn-text); }
+.nm-import-actions { display: flex; gap: 8px; }

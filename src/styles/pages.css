@@ -30,7 +30,7 @@
 
 /* Translation Desk: mỗi hàng là một lưới 4 cột (số | RAW | QT | DỊCH) */
 .t-head, .t-row { display: grid; grid-template-columns: 64px repeat(var(--n, 3), 1fr); gap: 12px; }
-.t-head { position: sticky; top: 56px; background: var(--c-frame); padding: 8px 0; z-index: 1; }
+.t-head { position: sticky; top: 46px; background: var(--c-frame); padding: 8px 0; z-index: 1; }
 .t-title { text-align: center; font-size: 13px; letter-spacing: .2em; color: var(--ink-accent); }
 .t-row { margin-bottom: 12px; }
 .t-cell { color: var(--t-field); padding: 12px 14px; background: var(--c-field); border: 1px solid var(--c-line); border-radius: 10px; line-height: 1.7; white-space: pre-wrap; }
@@ -62,7 +62,7 @@
 .nav-links { flex-wrap: wrap; justify-content: flex-end; }
 
 /* Thanh định dạng */
-.fmt-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 14px; font-size: 13px; }
+.fmt-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 14px; font-size: 13px; }
 .fmt-btn { min-width: 32px; padding: 5px 10px; border: 1px solid var(--c-accent); border-radius: 8px; background: var(--c-field); color: var(--t-field); }
 .note-inline { font-size: 12px; opacity: .7; margin: 0 6px; }
 
@@ -74,7 +74,7 @@
 .editor img.sel { outline: 2px solid var(--c-accent); }
 
 /* Nhập RAW / QT */
-.import-bar { display: flex; gap: 10px; align-items: center; justify-content: center; margin: 14px 0; }
+.import-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin: 12px 0; }
 .chip { color: var(--t-alt); font-size: 12px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--c-accent2); background: var(--c-alt); }
 .import-panel { color: var(--t-surface); margin: 0 0 18px; padding: 16px; border: 2px dashed var(--c-accent); border-radius: 14px; background: var(--c-surface); }
 .import-head { font-size: 12px; letter-spacing: .15em; color: var(--ink-accent2); margin-bottom: 8px; }
@@ -220,3 +220,17 @@
 .toc .mini button.danger:hover { background: var(--c-soft); color: var(--t-soft); }
 .color-save { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
 .color-save input { flex: 1; font-family: inherit; padding: 8px; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-field); color: var(--t-field); }
+
+/* ---- Thanh công cụ gọn: nút xếp thành nhóm liền khối, các nút chức năng dồn sang phải, luôn trên một hàng khi đủ chỗ ---- */
+.fmt-bar.sticky-bar { min-height: 30px; padding: 6px 0; gap: 8px 14px; }
+.fmt-group { display: inline-flex; }
+.fmt-group .fmt-btn { min-width: 30px; padding: 4px 10px; border-radius: 0; margin-left: -1px; font-size: 13px; line-height: 1.4; cursor: pointer; }
+.fmt-group .fmt-btn:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+.fmt-group .fmt-btn:last-child { border-radius: 0 8px 8px 0; }
+.fmt-group .fmt-btn:hover { background: var(--c-soft); color: var(--t-soft); position: relative; }
+.fmt-extra { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.fmt-extra .btn.small { padding: 4px 12px; font-size: 13px; white-space: nowrap; }
+.fmt-extra .fmt-btn { border-radius: 8px; }
+.copy-btn { min-width: 116px; text-align: center; }
+.bar-sep { align-self: stretch; width: 1px; margin: 3px 4px; background: var(--c-line-strong); }
+.import-bar .btn.small { padding: 4px 12px; font-size: 13px; }

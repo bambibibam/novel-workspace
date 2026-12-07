@@ -17,16 +17,22 @@ export default function FormatToolbar({ scope, blocks = false, onBeforeBlock, on
     document.execCommand(cmd, false, val)
     if (tag && onAfterBlock) onAfterBlock(tag)
   }
+  const style = (cmd) => ({ fontWeight: cmd === 'bold' ? 700 : 400, fontStyle: cmd === 'italic' ? 'italic' : 'normal', textDecoration: cmd === 'underline' ? 'underline' : cmd === 'strikeThrough' ? 'line-through' : 'none' })
+  const group = (list) => list.map(([cmd, label, title]) => (
+    <button key={cmd} className="fmt-btn" title={title} onMouseDown={run(cmd)} style={style(cmd)}>{label}</button>
+  ))
   return (
     <div className="fmt-bar sticky-bar">
-      {blocks && [['h1', 'H0'], ['h2', 'H1'], ['blockquote', 'Quote'], ['p', 'Thường']].map(([tag, label]) => (
-        <button key={tag} className="fmt-btn" onMouseDown={run('formatBlock', `<${tag}>`, tag)}>{label}</button>
-      ))}
-      {BTN.map(([cmd, label, title]) => (
-        <button key={cmd} className="fmt-btn" title={title} onMouseDown={run(cmd)}
-          style={{ fontWeight: cmd === 'bold' ? 700 : 400, fontStyle: cmd === 'italic' ? 'italic' : 'normal', textDecoration: cmd === 'underline' ? 'underline' : cmd === 'strikeThrough' ? 'line-through' : 'none' }}>{label}</button>
-      ))}
-      {children}
+      {blocks && (
+        <div className="fmt-group">
+          {[['h1', 'H0', 'Tên quyển'], ['h2', 'H1', 'Tên chương'], ['blockquote', 'Quote', 'Trích dẫn'], ['p', 'Thường', 'Văn bản thường']].map(([tag, label, title]) => (
+            <button key={tag} className="fmt-btn" title={title} onMouseDown={run('formatBlock', `<${tag}>`, tag)}>{label}</button>
+          ))}
+        </div>
+      )}
+      <div className="fmt-group">{group(BTN.slice(0, 4))}</div>
+      <div className="fmt-group">{group(BTN.slice(4))}</div>
+      {children && <div className="fmt-extra">{children}</div>}
     </div>
   )
 }

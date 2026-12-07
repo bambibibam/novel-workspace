@@ -1,12 +1,16 @@
 import { useState } from 'react'
 import { OTHER_CATS, newId } from '../../../services/namesStore.js'
 import { Cell, DelBtn, Empty, SearchBox, matches } from './NamesUi.jsx'
+import TableImport from './TableImport.jsx'
+import { applyRows, nameKey } from './tableParse.js'
 
 // Tab "Khác": địa danh, tổ chức, câu nói, thuật ngữ, sinh vật — mỗi mục một bảng gốc | dịch | ghi chú
 export default function OtherTab({ names, update }) {
   const [cat, setCat] = useState('place')
   const [q, setQ] = useState('')
   const [focusId, setFocusId] = useState(null)
+  const [imp, setImp] = useState(false)
+  const [msg, setMsg] = useState('')
   const meta = OTHER_CATS.find((c) => c.key === cat)
   const list = names.other[cat] || []
   const edit = (fn) => update((n) => ({ ...n, other: { ...n.other, [cat]: fn(n.other[cat] || []) } }))
@@ -15,20 +19,35 @@ export default function OtherTab({ names, update }) {
   const del = (x) => { if (window.confirm(`Xóa dòng "${(x.src || x.vi || '(trống)').slice(0, 40)}"?`)) edit((l) => l.filter((y) => y.id !== x.id)) }
   const shown = list.filter((x) => matches(q, x.src, x.vi, x.note))
   const long = cat === 'quote'
+  const cols = [
+    { key: 'src', label: meta.src, alias: ['goc', 'ten goc', 'tieng trung', 'raw', 'han'] },
+    { key: 'vi', label: meta.vi, alias: ['dich', 'ban dich', 'han viet', 'viet'] },
+    { key: 'note', label: meta.note, alias: ['ghi chu', 'giai thich', 'ngu canh'] },
+  ]
+  const kOf = (x) => nameKey(x.src || x.vi)
+  const doImport = (rows, { replace, merge }) => {
+    rows = rows.filter((r) => r.src.trim() || r.vi.trim())
+    if (!rows.length) { setMsg('Không có dòng nào có nội dung.'); return }
+    const { list, added, updated } = applyRows({ existing: list, rows, keyOf: kOf, replace, merge })
+    edit(() => list); setImp(false); setMsg(`Đã nhập: thêm ${added}, cập nhật ${updated}.`)
+  }
   return (
     <div className="nm-pane">
       <div className="nm-pills">
         {OTHER_CATS.map((c) => (
-          <button key={c.key} className={'nm-pill' + (c.key === cat ? ' on' : '')} onClick={() => { setCat(c.key); setQ('') }}>
+          <button key={c.key} className={'nm-pill' + (c.key === cat ? ' on' : '')} onClick={() => { setCat(c.key); setQ(''); setImp(false); setMsg('') }}>
             {c.label}<span className="nm-badge">{(names.other[c.key] || []).length}</span>
           </button>
         ))}
       </div>
       <div className="nm-bar">
         <button className="btn small" onClick={add}>＋ thêm {meta.label.toLowerCase()}</button>
+        <button className={'btn small ghost' + (imp ? ' on' : '')} onClick={() => { setImp(!imp); setMsg('') }}>⇩ dán bảng</button>
         <SearchBox value={q} onChange={setQ} placeholder={`tìm trong ${meta.label.toLowerCase()}…`} />
+        {msg && <span className="nm-msg">{msg}</span>}
         <span className="nm-count">{shown.length === list.length ? `${list.length} mục` : `${shown.length}/${list.length} mục`}</span>
       </div>
+      {imp && <TableImport key={cat} columns={cols} existingCount={list.length} onApply={doImport} onClose={() => setImp(false)} />}
       {!list.length ? (
         <Empty>Chưa có mục “{meta.label}” nào. Bấm “＋ thêm {meta.label.toLowerCase()}” để ghi lại.</Empty>
       ) : (

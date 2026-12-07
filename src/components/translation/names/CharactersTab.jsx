@@ -1,12 +1,23 @@
 import { useState } from 'react'
 import { newId } from '../../../services/namesStore.js'
 import { Cell, DelBtn, Empty, SearchBox, matches } from './NamesUi.jsx'
+import TableImport from './TableImport.jsx'
+import { applyRows, nameKey } from './tableParse.js'
+
+const COLS = [
+  { key: 'name', label: 'Tên', alias: ['ten nhan vat', 'nhan vat', 'name'] },
+  { key: 'third', label: 'Ngôi 3', alias: ['ngoi thu 3', 'ngoi thu ba', 'ngoi ba'] },
+  { key: 'dialogue', label: 'Ngôi 3 trong đối thoại', alias: ['ngoi 3 doi thoai', 'doi thoai', 'ngoi thu 3 trong doi thoai'] },
+  { key: 'note', label: 'Thân phận / ghi chú', alias: ['than phan', 'ghi chu'] },
+]
 
 // Tab "Nhân vật": 4 cột — tên | ngôi 3 | ngôi 3 trong đối thoại | thân phận / ghi chú
 export default function CharactersTab({ names, update }) {
   const { chars } = names
   const [q, setQ] = useState('')
   const [focusId, setFocusId] = useState(null)
+  const [imp, setImp] = useState(false)
+  const [msg, setMsg] = useState('')
   const set = (id, field, v) => update((n) => ({ ...n, chars: n.chars.map((c) => (c.id === id ? { ...c, [field]: v } : c)) }))
   const add = () => {
     const id = newId()
@@ -19,14 +30,25 @@ export default function CharactersTab({ names, update }) {
     if (!window.confirm(msg)) return
     update((n) => ({ ...n, chars: n.chars.filter((x) => x.id !== c.id), addr: n.addr.filter((r) => r.a !== c.id && r.b !== c.id) }))
   }
+  const doImport = (rows, { replace, merge }) => {
+    rows = rows.filter((r) => r.name.trim())
+    if (!rows.length) { setMsg('Không có dòng nào có tên nhân vật.'); return }
+    const { list, added, updated } = applyRows({ existing: chars, rows, keyOf: (x) => nameKey(x.name), replace, merge })
+    const keep = new Set(list.map((c) => c.id))
+    update((n) => ({ ...n, chars: list, addr: n.addr.filter((r) => keep.has(r.a) && keep.has(r.b)) }))
+    setImp(false); setMsg(`Đã nhập: thêm ${added}, cập nhật ${updated}.`)
+  }
   const shown = chars.filter((c) => matches(q, c.name, c.third, c.dialogue, c.note))
   return (
     <div className="nm-pane">
       <div className="nm-bar">
         <button className="btn small" onClick={add}>＋ thêm nhân vật</button>
+        <button className={'btn small ghost' + (imp ? ' on' : '')} onClick={() => { setImp(!imp); setMsg('') }}>⇩ dán bảng</button>
         <SearchBox value={q} onChange={setQ} placeholder="tìm nhân vật…" />
+        {msg && <span className="nm-msg">{msg}</span>}
         <span className="nm-count">{shown.length === chars.length ? `${chars.length} nhân vật` : `${shown.length}/${chars.length} nhân vật`}</span>
       </div>
+      {imp && <TableImport columns={COLS} existingCount={chars.length} onApply={doImport} onClose={() => setImp(false)} />}
       {!chars.length ? (
         <Empty>Chưa có nhân vật nào. Bấm “＋ thêm nhân vật” để bắt đầu — danh sách này cũng là nguồn chọn nhân vật ở tab Xưng hô.</Empty>
       ) : (
