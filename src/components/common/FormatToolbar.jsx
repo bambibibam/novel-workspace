@@ -8,7 +8,7 @@ const BTN = [
 
 // 'onBeforeBlock(tag)': gọi trước khi đổi kiểu khối (h1/h2/blockquote/p); trả về false thì KHÔNG áp dụng định dạng.
 // 'onAfterBlock(tag)': gọi ngay sau khi đã áp dụng. Cả hai là tùy chọn (Novel Library không dùng).
-export default function FormatToolbar({ scope, blocks = false, onBeforeBlock, onAfterBlock, children }) {
+export default function FormatToolbar({ scope, blocks = false, onBeforeBlock, onAfterBlock, className = '', children }) {
   const run = (cmd, val, tag) => (e) => {
     e.preventDefault() // giữ nguyên vùng chọn trong ô văn bản
     const a = document.activeElement
@@ -22,7 +22,7 @@ export default function FormatToolbar({ scope, blocks = false, onBeforeBlock, on
     <button key={cmd} className="fmt-btn" title={title} onMouseDown={run(cmd)} style={style(cmd)}>{label}</button>
   ))
   return (
-    <div className="fmt-bar sticky-bar">
+    <div className={'fmt-bar sticky-bar ' + className}>
       {blocks && (
         <div className="fmt-group">
           {[['h1', 'H0', 'Tên quyển'], ['h2', 'H1', 'Tên chương'], ['blockquote', 'Quote', 'Trích dẫn'], ['p', 'Thường', 'Văn bản thường']].map(([tag, label, title]) => (

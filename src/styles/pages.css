@@ -74,7 +74,7 @@
 .editor img.sel { outline: 2px solid var(--c-accent); }
 
 /* Nhập RAW / QT */
-.import-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-start; margin: 0 0 10px; }
+.import-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin: 14px 0; }
 .chip { color: var(--t-alt); font-size: 12px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--c-accent2); background: var(--c-alt); }
 .import-panel { color: var(--t-surface); margin: 0 0 18px; padding: 16px; border: 2px dashed var(--c-accent); border-radius: 14px; background: var(--c-surface); }
 .import-head { font-size: 12px; letter-spacing: .15em; color: var(--ink-accent2); margin-bottom: 8px; }
@@ -86,7 +86,7 @@
 .t-cell { min-height: 44px; }
 
 /* Dự án / chương / trạng thái lưu */
-.project-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-start; margin: 14px 0 10px; }
+.project-bar { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 6px; }
 .project-bar select { font-family: inherit; padding: 6px 10px; border: 1px solid var(--c-accent); border-radius: 8px; background: var(--c-field); color: var(--t-field); }
 .save-state { font-size: 13px; margin-left: 8px; }
 .save-state.saved { color: var(--ink-accent2); } .save-state.error { color: var(--warn-text); }
@@ -235,14 +235,11 @@
 .bar-sep { align-self: stretch; width: 1px; margin: 3px 4px; background: var(--c-line-strong); }
 .import-bar .btn.small { padding: 4px 12px; font-size: 13px; }
 
-/* ---- Thanh truyện/chương và thanh nhập: canh trái, cùng chiều cao 32px, mép phải dồn về lề phải của bảng ---- */
-.project-bar, .import-bar { box-sizing: border-box; }
-.project-bar .btn.small, .import-bar .btn.small { box-sizing: border-box; height: 32px; padding: 0 14px; display: inline-flex; align-items: center; font-size: 13px; white-space: nowrap; }
-.project-bar select { box-sizing: border-box; height: 32px; padding: 0 10px; font-size: 13px; }
-.project-bar .pb-book { flex: 0 1 260px; min-width: 140px; }
-.project-bar .pb-chap { flex: 0 1 170px; min-width: 110px; }
-.pb-right { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
-.pb-right .chip { white-space: nowrap; }
-.save-state { font-size: 13px; white-space: nowrap; }
-.import-bar .check { height: 32px; margin-right: 0; white-space: nowrap; }
-.import-bar .bar-sep, .project-bar .bar-sep { align-self: center; height: 20px; margin: 0 4px; }
+/* ---- Translation Desk: hàng "chọn truyện/chương + nút" và thanh định dạng trải từ mép trái ô RAW tới mép phải ô DỊCH, các nút cách đều nhau.
+   Cột số thứ tự rộng 64px + khoảng cách 12px = 76px là phần thụt vào bên trái. Hàng "lưu chương vào kệ" và thanh nhập vẫn căn giữa. ---- */
+.pb-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-left: 76px; }
+.pb-main.solo { justify-content: center; padding-left: 0; }
+.pb-main select { max-width: 280px; }
+.pb-save { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+.fmt-bar.desk-bar { justify-content: space-between; padding-left: 76px; }
+.desk-bar .fmt-extra { display: contents; }
