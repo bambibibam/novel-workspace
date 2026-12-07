@@ -134,9 +134,9 @@ export default function AddressTab({ names, update }) {
                           {chars.filter((c) => c.id !== sel).map((c) => <option key={c.id} value={c.id}>{label(c)}</option>)}
                         </select>
                       </td>
-                      <td className="dir-a"><Cell single value={r[mine]} placeholder="vd: ta – ngươi" onChange={(v) => setRel(r.id, { [mine]: v })} /></td>
-                      <td className="dir-b"><Cell single value={r[theirs]} placeholder="vd: tại hạ – tiền bối" onChange={(v) => setRel(r.id, { [theirs]: v })} /></td>
-                      <td><Cell value={r.note} placeholder="vd: khi ở nơi công khai" onChange={(v) => setRel(r.id, { note: v })} /></td>
+                      <td className="dir-a"><Cell single noCap value={r[mine]} placeholder="vd: ta – ngươi" onChange={(v) => setRel(r.id, { [mine]: v })} /></td>
+                      <td className="dir-b"><Cell single noCap value={r[theirs]} placeholder="vd: tại hạ – tiền bối" onChange={(v) => setRel(r.id, { [theirs]: v })} /></td>
+                      <td><Cell noCap value={r.note} placeholder="vd: khi ở nơi công khai" onChange={(v) => setRel(r.id, { note: v })} /></td>
                       <td className="nm-act"><DelBtn onClick={() => del(r)} /></td>
                     </tr>
                   )

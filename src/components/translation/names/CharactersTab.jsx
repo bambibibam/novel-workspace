@@ -70,9 +70,9 @@ export default function CharactersTab({ names, update }) {
                 <tr key={c.id}>
                   <td className="nm-idx">{chars.indexOf(c) + 1}</td>
                   <td><Cell single className="strong" value={c.name} placeholder="tên" autoFocus={focusId === c.id} onChange={(v) => set(c.id, 'name', v)} /></td>
-                  <td><Cell single value={c.third} placeholder="vd: hắn" onChange={(v) => set(c.id, 'third', v)} /></td>
-                  <td><Cell single value={c.dialogue} placeholder="vd: y" onChange={(v) => set(c.id, 'dialogue', v)} /></td>
-                  <td><Cell value={c.note} placeholder="thân phận, ghi chú…" onChange={(v) => set(c.id, 'note', v)} /></td>
+                  <td><Cell single noCap value={c.third} placeholder="vd: hắn" onChange={(v) => set(c.id, 'third', v)} /></td>
+                  <td><Cell single noCap value={c.dialogue} placeholder="vd: y" onChange={(v) => set(c.id, 'dialogue', v)} /></td>
+                  <td><Cell noCap value={c.note} placeholder="thân phận, ghi chú…" onChange={(v) => set(c.id, 'note', v)} /></td>
                   <td className="nm-act"><DelBtn onClick={() => del(c)} /></td>
                 </tr>
               ))}

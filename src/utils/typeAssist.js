@@ -50,11 +50,14 @@ function insert(text) {
   try { return document.execCommand('insertText', false, text) } finally { busy = false }
 }
 
+// Ô có data-nocap (vd. ngôi xưng, xưng hô, ghi chú trong bảng tên) mặc định viết thường: không tự viết hoa đầu câu
+const noCap = (t) => !!(t && t.closest && t.closest('[data-nocap]'))
+
 function onBeforeInput(e) {
   if (busy || e.inputType !== 'insertText' || e.isComposing || !e.data || e.data.length !== 1) return
   const ch = e.data
   const wantQuote = cfg.smartQuotes && (ch === '"' || ch === "'")
-  const wantCap = cfg.autoCap && isLower(ch)
+  const wantCap = cfg.autoCap && isLower(ch) && !noCap(e.target)
   if (!wantQuote && !wantCap) return
   let ctx
   try { ctx = context(e) } catch { return }
@@ -78,7 +81,7 @@ function onBeforeInput(e) {
 function onCompositionEnd(e) {
   if (!cfg.autoCap) return
   const t = e.target
-  if (!t || t.nodeType !== 1 || t.tagName === 'INPUT') return
+  if (!t || t.nodeType !== 1 || t.tagName === 'INPUT' || noCap(t)) return
   setTimeout(() => {
     try {
       if (t.tagName === 'TEXTAREA') {

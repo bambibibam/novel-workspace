@@ -5,6 +5,7 @@ import { dbGet, dbSet } from './db.js'
 //       chars: [{ id, name, third, dialogue, note }],        // nhân vật: tên | ngôi 3 | ngôi 3 trong đối thoại | thân phận
 //       addr:  [{ id, a, b, ab, ba, note }],                  // xưng hô: a, b = id nhân vật; ab = A gọi B; ba = B gọi A
 //       other: { place: [...], org: [...], quote: [...], term: [...], creature: [...] }   // mỗi mục: { id, src, vi, note }
+//       noSrc: { place: true, ... }                          // mục nào đánh dấu true thì KHÔNG có cột bản gốc (danh sách ghi chú thông thường)
 //   } }
 export const OTHER_CATS = [
   { key: 'place', label: 'Địa danh', src: 'Tên gốc', vi: 'Bản dịch', note: 'Ghi chú' },
@@ -17,7 +18,7 @@ export const newId = () => Date.now().toString(36) + Math.random().toString(36).
 export const emptyNames = () => ({ chars: [], addr: [], other: Object.fromEntries(OTHER_CATS.map((c) => [c.key, []])) })
 const normalize = (v) => {
   const e = emptyNames(), x = v || {}
-  return { chars: x.chars || e.chars, addr: x.addr || e.addr, other: { ...e.other, ...(x.other || {}) } }
+  return { chars: x.chars || e.chars, addr: x.addr || e.addr, other: { ...e.other, ...(x.other || {}) }, noSrc: x.noSrc || {} }
 }
 export const countNames = (n) => ({
   chars: n.chars.length,

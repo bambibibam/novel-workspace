@@ -2,14 +2,14 @@ import { useLayoutEffect, useRef } from 'react'
 
 // Ô nhập nhiều dòng tự co giãn chiều cao theo nội dung, nền trong suốt để trông như ô của bảng.
 // single: Enter không xuống dòng (dùng cho tên ngắn).
-export function Cell({ value, onChange, placeholder, single, autoFocus, className = '' }) {
+export function Cell({ value, onChange, placeholder, single, autoFocus, noCap, className = '' }) {
   const ref = useRef(null)
   const fit = () => { const e = ref.current; if (e) { e.style.height = 'auto'; e.style.height = e.scrollHeight + 'px' } }
   useLayoutEffect(fit, [value])
   useLayoutEffect(() => { if (autoFocus && ref.current) ref.current.focus() }, [])
   return (
     <textarea
-      ref={ref} rows={1} spellCheck={false}
+      ref={ref} rows={1} spellCheck={false} data-nocap={noCap ? '1' : undefined}
       className={'nm-cell ' + className}
       value={value || ''} placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
