@@ -243,6 +243,7 @@
 /* ---- Translation Desk: hàng "chọn truyện/chương + nút" và thanh định dạng trải từ mép trái ô RAW tới mép phải ô DỊCH, các nút cách đều nhau.
    Cột số thứ tự rộng 64px + khoảng cách 12px = 76px là phần thụt vào bên trái. Hàng "lưu chương vào kệ" và thanh nhập vẫn căn giữa. ---- */
 .pb-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-left: 76px; }
+.pb-main.split { justify-content: center; gap: 8px 12px; } /* có ô chọn tách hàng: các box còn lại dồn vào giữa */
 .pb-main.solo { justify-content: center; padding-left: 0; }
 .pb-main button { flex: none; white-space: nowrap; }
 .pb-main select { flex: none; min-width: 0; }

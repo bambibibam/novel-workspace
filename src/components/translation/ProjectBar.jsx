@@ -47,7 +47,7 @@ export default function ProjectBar({ books, chapters, cur, onGoto, actions, stat
   const bookOwnRow = long.book || long.chap
   return (
     <div className="project-bar">
-      <div className={'pb-main' + (hasBook ? '' : ' solo')}>
+      <div className={'pb-main' + (hasBook ? '' : ' solo') + (bookOwnRow ? ' split' : '')}>
         {hasBook && (
           <select ref={bookRef} className={'pb-book' + (bookOwnRow ? ' own-row' : '')} value={cur.p || ''} onChange={(e) => onGoto(e.target.value, null)}>
             {books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
