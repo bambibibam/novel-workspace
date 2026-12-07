@@ -41,11 +41,11 @@ export default function PlanModal({ month, plan, books, defaultFrom, onSave, onC
   const min = counts.length ? Math.min(...counts) : 0, max = counts.length ? Math.max(...counts) : 0
 
   const toggleDay = (d) => setSkip((s) => (s.includes(d) ? s.filter((x) => x !== d) : [...s, d]))
-  const restSundays = () => {
+  // Chọn / bỏ chọn tất cả các ngày đang hiển thị (từ ngày → đến ngày)
+  const allOn = rangeOk && days.length === t - f + 1
+  const toggleAll = () => {
     if (!rangeOk) return
-    const suns = []
-    for (let d = f; d <= t; d++) if (weekdayMon(y, m, d) === 6) suns.push(d)
-    setSkip((s) => (suns.every((d) => s.includes(d)) ? s.filter((d) => !suns.includes(d)) : [...new Set([...s, ...suns])]))
+    setSkip(allOn ? Array.from({ length: t - f + 1 }, (_, i) => f + i) : [])
   }
 
   const save = () => {
@@ -80,7 +80,7 @@ export default function PlanModal({ month, plan, books, defaultFrom, onSave, onC
                 )
               })}
             </div>
-            <div><button type="button" className="btn small ghost" onClick={restSundays}>bật/tắt nghỉ các Chủ nhật</button></div>
+            <div><button type="button" className="btn small ghost" onClick={toggleAll}>{allOn ? 'bỏ chọn tất cả ngày' : 'chọn tất cả ngày'}</button></div>
           </>
         )}
 
