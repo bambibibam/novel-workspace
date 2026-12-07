@@ -130,6 +130,9 @@ export function themeVars(c, light = '#ffffff', x = {}) {
     '--c-frame-shadow': x.frameShadow || mix(c.page, '#000000', 0.92),
     '--c-field-a': rgba(c.field, 0.35),
     '--warn-text': warn,
+    // Chấm trạng thái lịch: vẫn là đỏ / xanh lá để dễ nhận ra, nhưng pha nhẹ màu nhấn của theme và tự chỉnh cho đủ rõ trên nền ô lịch
+    '--dot-todo': readable(mix('#d0453b', c.accent, 0.85), [c.field, c.surface], 3, isDark),
+    '--dot-done': readable(mix('#3f9460', c.accent, 0.85), [c.field, c.surface], 3, isDark),
   }
   return v
 }

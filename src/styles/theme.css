@@ -30,6 +30,8 @@
   --c-frame-shadow: #b3afaa;
   --c-field-a: rgba(255,255,255,0.35);
   --warn-text: #8a3b2e;
+  --dot-todo: #cc4a40;
+  --dot-done: #3f8f5c;
   /* --font được đặt tự động từ phần Tùy chỉnh */
   --font: 'Palatino Linotype', Palatino, serif;
 }

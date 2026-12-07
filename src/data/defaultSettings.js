@@ -1,6 +1,6 @@
 // Giá trị mặc định của mọi dòng chữ có thể tùy chỉnh. Muốn thêm ô tùy chỉnh mới: thêm vào đây và vào FIELDS.
 export const defaultSettings = {
-  navHome: 'trang chủ', navLibrary: 'novel library', navDesk: 'translation desk', navShelf: 'kệ sách',
+  navHome: 'trang chủ', navLibrary: 'novel library', navDesk: 'translation desk', navSchedule: 'translate schedule', navShelf: 'kệ sách',
   eyebrow: 'THƯ VIỆN CỦA BAMBI',
   heroTitle: 'bambibibam',
   heroIntro: 'giới thiệu....',
@@ -8,6 +8,8 @@ export const defaultSettings = {
   enterButton: 'kệ sách',
   card1Title: 'novel library', card1Link: 'mở kho truyện →',
   card2Title: 'translation desk', card2Link: 'mở bàn dịch →',
+  card3Title: 'translate schedule', card3Link: 'mở lịch dịch →',
+  scheduleTitle: 'translate schedule',
   shelfTitle: 'kệ sách',
   deskQt: false, // bật cột QT ở Translation Desk
   autoCap: true,       // gõ: tự viết hoa đầu đoạn / sau dấu chấm
@@ -28,18 +30,20 @@ export const defaultSettings = {
 
 // Danh sách ô hiển thị trong bảng Tùy chỉnh: [khóa, nhãn, nhóm]
 export const FIELDS = [
-  ['navHome', 'Nút: trang chủ', 'THANH ĐIỀU HƯỚNG'], ['navLibrary', 'Nút: kho truyện'], ['navDesk', 'Nút: bàn dịch'], ['navShelf', 'Nút: kệ sách'],
+  ['navHome', 'Nút: trang chủ', 'THANH ĐIỀU HƯỚNG'], ['navLibrary', 'Nút: kho truyện'], ['navDesk', 'Nút: bàn dịch'], ['navSchedule', 'Nút: lịch dịch'], ['navShelf', 'Nút: kệ sách'],
   ['eyebrow', 'Dòng nhỏ phía trên', 'KHỐI CHÀO'],
   ['heroTitle', 'Tiêu đề lớn'], ['heroIntro', 'Giới thiệu'],
   ['tag1', 'Hashtag 1'], ['tag2', 'Hashtag 2'], ['tag3', 'Hashtag 3'],
   ['enterButton', 'Chữ trên nút lớn'],
-  ['card1Title', 'Thẻ 1: tiêu đề', 'HAI THẺ'], ['card1Link', 'Thẻ 1: chữ liên kết'],
+  ['card1Title', 'Thẻ 1: tiêu đề', 'BA THẺ'], ['card1Link', 'Thẻ 1: chữ liên kết'],
   ['card2Title', 'Thẻ 2: tiêu đề'], ['card2Link', 'Thẻ 2: chữ liên kết'],
+  ['card3Title', 'Thẻ 3: tiêu đề'], ['card3Link', 'Thẻ 3: chữ liên kết'],
   ['shelfTitle', 'Tiêu đề trang kệ sách', 'KỆ SÁCH'],
+  ['scheduleTitle', 'Tiêu đề trang lịch dịch', 'LỊCH DỊCH'],
 ]
 
 // Các nhóm trong mục "Tùy chỉnh nội dung hiển thị" (cùng thứ tự với FIELDS)
-export const FIELD_GROUPS = ['THANH ĐIỀU HƯỚNG', 'KHỐI CHÀO', 'HAI THẺ', 'KỆ SÁCH']
+export const FIELD_GROUPS = ['THANH ĐIỀU HƯỚNG', 'KHỐI CHÀO', 'BA THẺ', 'KỆ SÁCH', 'LỊCH DỊCH']
 
 export const FONT_CHOICES = [
   ['Palatino (serif)', "'Palatino Linotype', Palatino, serif"],

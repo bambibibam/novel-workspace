@@ -5,10 +5,11 @@ import HomePage from './pages/HomePage.jsx'
 import NovelLibraryPage from './pages/NovelLibraryPage.jsx'
 import ShelfPage from './pages/ShelfPage.jsx'
 import TranslationDeskPage from './pages/TranslationDeskPage.jsx'
+import SchedulePage from './pages/SchedulePage.jsx'
 import { dbGet } from './services/db.js'
 import { applyFavicon } from './utils/favicon.js'
 
-// Khung chung: thanh điều hướng + trang đang mở. page: 'home' | 'library' | 'desk' | 'shelf'
+// Khung chung: thanh điều hướng + trang đang mở. page: 'home' | 'library' | 'desk' | 'schedule' | 'shelf'
 export default function App() {
   const [page, setPage] = useState('home')
   const [showSettings, setShowSettings] = useState(false)
@@ -22,6 +23,7 @@ export default function App() {
         {page === 'library' && <NovelLibraryPage />}
         {/* Bàn dịch luôn được giữ trong bộ nhớ (chỉ ẩn) để không mất nội dung khi chuyển trang */}
         <div hidden={page !== 'desk'}><TranslationDeskPage active={page === 'desk'} /></div>
+        {page === 'schedule' && <SchedulePage />}
         {page === 'shelf' && <ShelfPage />}
       </main>
       {showSettings && <SettingsPanel onClose={() => setShowSettings(false)} />}
