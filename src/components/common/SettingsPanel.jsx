@@ -65,7 +65,7 @@ export default function SettingsPanel({ onClose }) {
         </Fold>
 
         <Fold title="Gõ tự động">
-          <label className="check"><input type="checkbox" checked={settings.autoCap} onChange={(e) => update('autoCap', e.target.checked)} /> tự viết hoa chữ đầu đoạn và chữ đầu câu (sau dấu . ! ?)</label>
+          <label className="check"><input type="checkbox" checked={settings.autoCap} onChange={(e) => update('autoCap', e.target.checked)} /> tự viết hoa chữ đầu đoạn và chữ đầu câu (sau dấu . ! ? ; sau : " ; sau . " ; sau ." ?" )</label>
           <label className="check"><input type="checkbox" checked={settings.smartQuotes} onChange={(e) => update('smartQuotes', e.target.checked)} /> tự đổi dấu nháy thẳng thành nháy cong: " → “ ”, ' → ‘ ’</label>
         </Fold>
 

@@ -1,5 +1,5 @@
 // Tự sửa khi gõ, áp dụng cho MỌI khung soạn thảo (ô DỊCH/RAW/QT, khung soạn Novel Library, khung dán...) và ô nhiều dòng (textarea):
-//  1. Tự viết hoa chữ cái đầu đoạn và chữ cái đầu câu (sau . ! ? rồi dấu cách).
+//  1. Tự viết hoa chữ cái đầu đoạn và chữ cái đầu câu (sau . ! ? rồi dấu cách; sau : "; sau . " mở nháy; sau ." / ?" đóng nháy rồi dấu cách).
 //  2. Tự đổi dấu nháy thẳng " ' thành nháy cong “ ” ‘ ’ như Word.
 // Bật/tắt trong Tùy chỉnh → Gõ tự động (xem setTypeAssist). Chỉ tác dụng khi GÕ, không đổi chữ dán vào hay chữ đã có sẵn.
 let cfg = { autoCap: true, smartQuotes: true }
@@ -25,6 +25,10 @@ function beforeText(root, node, off) {
 
 function atSentenceStart(before) {
   if (/(^|\n)[\s“‘"'(\[\-–—]*$/.test(before)) return true // đầu đoạn (cho phép mở ngoặc/nháy/gạch thoại ở trước)
+  // Thêm: viết hoa cả ở các chỗ sau (như ô DỊCH):
+  if (/:\s*["“]\s*$/.test(before)) return true                       //   : "Tôi        (sau dấu hai chấm + nháy mở)
+  const q = /([.!?…])(?:\s+["“]\s*|["”»]\s+)$/.exec(before)           //   . "Bao năm    (dấu kết câu + dấu cách + nháy mở)  và   ?" Tôi   (dấu kết câu + nháy đóng + dấu cách)
+  if (q) return !(q[1] === '.' && /\.\.$/.test(before.slice(0, q.index + 1)))
   const m = /([.!?])\s+$/.exec(before)                    // sau dấu câu + dấu cách
   if (!m) return false
   if (m[1] === '.' && /\.\.$/.test(before.slice(0, m.index + 1))) return false // "..." là dấu lửng, không phải hết câu
