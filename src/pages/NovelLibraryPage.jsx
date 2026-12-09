@@ -3,7 +3,9 @@ import RichEditor from '../components/library/RichEditor.jsx'
 import { docxToHtml } from '../services/docx.js'
 import { loadLibIndex, saveLibIndex, loadBook, saveBook, deleteBook, newBook } from '../services/libraryStore.js'
 import { buildEpub, downloadBlob } from '../services/epub.js'
-import { buildDocx } from '../services/docxExport.js'
+import { buildDocx, buildPostDocx } from '../services/docxExport.js'
+import { prepareVtHtml, listChapterTitles, chapterNo } from '../services/postExport.js'
+import VtExportModal from '../components/library/VtExportModal.jsx'
 import TypographyPanel from '../components/common/TypographyPanel.jsx'
 import { useSettings } from '../context/SettingsContext.jsx'
 import { useFonts } from '../context/FontsContext.jsx'
@@ -25,6 +27,7 @@ export default function NovelLibraryPage() {
   const { settings, update: updateSettings } = useSettings()
   const { fonts } = useFonts()
   const [typoOpen, setTypoOpen] = useState(false)
+  const [vt, setVt] = useState(null) // cửa sổ xuất file đăng VT: null = đóng, mảng = danh sách tên chương
   const [list, setList] = useState(null)      // [{id,title,author,cover,chapters,extras}]
   const [book, setBook] = useState(null)
   const [toc, setToc] = useState({ heads: [], front: false })
@@ -253,6 +256,22 @@ export default function NovelLibraryPage() {
     setBusy(false)
   }
 
+  // ---- Xuất DOCX để đăng VT: cắt khoảng chương, sửa tiêu đề, không heading ----
+  const openVt = async () => { await flush(); setVt(listChapterTitles(bookRef.current.content)) }
+  const exportVt = async ({ from, to, opts }) => {
+    setBusy(true)
+    try {
+      const b = bookRef.current
+      const { html, titles } = prepareVtHtml(b.content, from, to, opts)
+      const { blob, skipped } = await buildPostDocx(html, { typo: settings.typo.lib, title: b.title })
+      const a = chapterNo(titles[0] || '') || from + 1, z = chapterNo(titles[titles.length - 1] || '') || to + 1
+      downloadBlob(blob, `${b.title.replace(/[\\/:*?"<>|]+/g, '').trim() || 'truyen'} - VT ${a}-${z}.docx`)
+      tell(`Đã xuất ${titles.length} chương để đăng VT.` + (skipped ? ` ${skipped} ảnh không nhúng được nên đã bị bỏ.` : ''))
+      setVt(null)
+    } catch (e) { tell('Xuất file đăng VT thất bại: ' + e.message) }
+    setBusy(false)
+  }
+
   if (!list || !book) return <p className="note">đang tải dữ liệu…</p>
   const label = { dirty: '● chưa lưu', saving: '… đang lưu', saved: '✓ đã lưu', error: '⚠ lưu lỗi' }[status]
   return (
@@ -299,6 +318,7 @@ export default function NovelLibraryPage() {
           <div className="export-row">
             <button className="btn small" disabled={busy} onClick={exportEpub}>xuất EPUB</button>
             <button className="btn small" disabled={busy} onClick={exportDocx}>xuất DOCX</button>
+            <button className="btn small" disabled={busy} onClick={openVt}>xuất file để đăng VT</button>
           </div>
         </section>
         <section className="panel">
@@ -329,6 +349,7 @@ export default function NovelLibraryPage() {
             <button className="fmt-btn" disabled={view.mode === 'all'} onClick={openAll}>soạn thảo toàn bộ</button>
           </>
         )} />
+      {vt && <VtExportModal bookId={book.id} chapters={vt} busy={busy} onExport={exportVt} onClose={() => setVt(null)} />}
       {typoOpen && <TypographyPanel areas={['lib']} onClose={() => setTypoOpen(false)} />}
     </div>
   )

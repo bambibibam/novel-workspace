@@ -86,6 +86,31 @@ async function blocks(n, ctx) {
   return [new Paragraph({ alignment: onlyImg ? imgAlign(n.querySelector('img')) : alignOf(n) || (bq ? AlignmentType.CENTER : AlignmentType.JUSTIFIED), children })]
 }
 
+// Kiểu mặc định của file Word (cỡ chữ, giãn dòng, khoảng cách đoạn lấy từ thiết lập "font & chữ")
+function docStyles(t) {
+  const px = t.size || 16
+  const base = Math.round(px * 1.5)
+  return {
+    default: {
+      document: { run: { size: base }, paragraph: { spacing: { line: Math.round((t.line || 1.6) * 240), after: Math.round((t.para ?? 0.8) * px * 0.75 * 20) } } },
+      heading1: { run: { size: base * 2, bold: true, italics: false, allCaps: true, color: '000000' }, paragraph: { alignment: AlignmentType.LEFT, spacing: { before: 360, after: 200 } } },
+      heading2: { run: { size: base * 2, bold: true, italics: true, color: '000000' }, paragraph: { alignment: AlignmentType.LEFT, spacing: { before: 300, after: 160 } } },
+    },
+  }
+}
+
+// Xuất file Word để đăng web: KHÔNG trang bìa, KHÔNG trang tựa, và tên chương nằm trong html là đoạn thường (không phải heading)
+// để web đăng tự nhận diện chương theo dòng "Chương x: tên chương". html do postExport.js dựng sẵn.
+export async function buildPostDocx(html, opts = {}) {
+  const ctx = { skipped: 0 }
+  const body = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body
+  const children = []
+  for (const n of flat([...body.childNodes])) children.push(...(await blocks(n, ctx)))
+  if (!children.length) throw new Error('Không có nội dung để xuất.')
+  const doc = new Document({ title: opts.title || '', styles: docStyles(opts.typo || {}), sections: [{ children }] })
+  return { blob: await Packer.toBlob(doc), skipped: ctx.skipped }
+}
+
 export async function buildDocx(book, opts = {}) {
   const t = opts.typo || {}
   const px = t.size || 16
@@ -118,13 +143,7 @@ export async function buildDocx(book, opts = {}) {
   const doc = new Document({
     creator: book.author || '',
     title,
-    styles: {
-      default: {
-        document: { run: { size: base }, paragraph: { spacing: { line: Math.round((t.line || 1.6) * 240), after: Math.round((t.para ?? 0.8) * px * 0.75 * 20) } } },
-        heading1: { run: { size: base * 2, bold: true, italics: false, allCaps: true, color: '000000' }, paragraph: { alignment: AlignmentType.LEFT, spacing: { before: 360, after: 200 } } },
-        heading2: { run: { size: base * 2, bold: true, italics: true, color: '000000' }, paragraph: { alignment: AlignmentType.LEFT, spacing: { before: 300, after: 160 } } },
-      },
-    },
+    styles: docStyles(t),
     sections: [{ children: [...coverParas, ...front, ...children] }],
   })
   return { blob: await Packer.toBlob(doc), skipped: ctx.skipped }
