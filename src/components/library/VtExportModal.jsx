@@ -28,7 +28,7 @@ export default function VtExportModal({ bookId, chapters, busy, onExport, onClos
   const opts = { infix: edit && infixOn ? infix : '', suffix: edit && suffixOn ? suffix : '' }
   const bad = from > to
   const count = bad ? 0 : to - from + 1
-  const sample = (i) => (chapters[i] ? buildTitle(chapters[i], opts) : '')
+  const sample = (i) => (chapters[i] ? buildTitle(chapters[i], opts, i - from + 1) : '')
 
   const go = async () => {
     const all = (await dbGet('libVt').catch(() => null)) || {}
@@ -67,7 +67,7 @@ export default function VtExportModal({ bookId, chapters, busy, onExport, onClos
                 {suffixOn && <input placeholder="hậu tố tiêu đề" value={suffix} onChange={(e) => setSuffix(e.target.value)} />}
                 {check(infixOn, setInfixOn, <>thêm trung tố tiêu đề <span className="note-inline">"Chương 1: abc" → "Chương 1: trung tố - abc"</span></>)}
                 {infixOn && <input placeholder="trung tố tiêu đề" value={infix} onChange={(e) => setInfix(e.target.value)} />}
-                {(suffixOn || infixOn) && <p className="note-inline">Nếu bật cả hai: "Chương x: trung tố - tên cũ - hậu tố". Ô nào để trống thì bỏ qua.</p>}
+                {(suffixOn || infixOn) && <p className="note-inline">Nếu bật cả hai: "Chương x: trung tố - tên cũ - hậu tố". Ô nào để trống thì bỏ qua. Gõ (number) để tự thay bằng số thứ tự trong khoảng đã chọn (chương đầu tiên = 1), ví dụ "NGƯỜI CANH GIỮ (number)" → "NGƯỜI CANH GIỮ (1)", "(2)"…</p>}
               </div>
             )}
             {!edit && <p className="note-inline">Không chỉnh sửa: giữ nguyên tiêu đề hiện có, xuất thẳng để đăng.</p>}

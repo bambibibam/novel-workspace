@@ -18,8 +18,10 @@ export function splitTitle(title) {
 //  - hậu tố trên "Chương 1"        → "Chương 1: hậu tố"
 //  - trung tố trên "Chương 1: abc" → "Chương 1: trung tố - abc"
 // Không bật cả hai (hoặc ô nhập trống) → giữ nguyên tiêu đề cũ.
-export function buildTitle(title, { infix = '', suffix = '' } = {}) {
-  const i = clean(infix), s = clean(suffix)
+// Trong trung tố / hậu tố, cú pháp (number) được thay bằng số thứ tự của chương trong khoảng đã chọn (chương đầu tiên = 1).
+const NUMBER = /\(number\)/gi
+export function buildTitle(title, { infix = '', suffix = '' } = {}, n = 1) {
+  const i = clean(infix).replace(NUMBER, `(${n})`), s = clean(suffix).replace(NUMBER, `(${n})`)
   if (!i && !s) return clean(title)
   const { head, name } = splitTitle(title)
   const parts = [i, name, s].filter(Boolean)
@@ -52,7 +54,7 @@ export function prepareVtHtml(content, from, to, opts = {}) {
       if (!text) continue
       k++; on = k >= from && k <= to
       if (on) {
-        const t = buildTitle(text, opts)
+        const t = buildTitle(text, opts, titles.length + 1)
         titles.push(t)
         const p = doc.createElement('p'); p.setAttribute('style', 'text-align:left'); p.innerHTML = esc(t)
         out.appendChild(p)
