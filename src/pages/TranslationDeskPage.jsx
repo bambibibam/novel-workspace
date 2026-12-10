@@ -4,6 +4,8 @@ import ImportPanel from '../components/translation/ImportPanel.jsx'
 import TypographyPanel from '../components/common/TypographyPanel.jsx'
 import { useSettings } from '../context/SettingsContext.jsx'
 import { typoVars } from '../utils/typography.js'
+import { useFonts } from '../context/FontsContext.jsx'
+import { viToWordHtml, copyRich } from '../utils/copyForWord.js'
 import AbbrPanel from '../components/translation/AbbrPanel.jsx'
 import NamesPanel from '../components/translation/NamesPanel.jsx'
 import ProjectBar from '../components/translation/ProjectBar.jsx'
@@ -34,6 +36,7 @@ const DESK_KEY = 'zh'
 export default function TranslationDeskPage({ active }) {
   const lang = DESK_KEY
   const { settings, update: updateSettings } = useSettings()
+  const { fonts } = useFonts()
   const qt = !!settings.deskQt
   const cols = qt ? ['raw', 'qt', 'vi'] : ['raw', 'vi']
   const titles = { raw: 'RAW', qt: 'QT', vi: 'DỊCH' }
@@ -361,10 +364,14 @@ export default function TranslationDeskPage({ active }) {
   const nQt = rows.filter((r) => hasText(r.qt)).length
   const mismatch = qt && nRaw > 0 && nQt > 0 && nRaw !== nQt
 
-  // Copy cột DỊCH: chỉ chữ thuần, mỗi đoạn một dòng, bỏ ô trống.
+  // Copy cột DỊCH: chữ thuần (mỗi đoạn một dòng, bỏ ô trống) + kèm HTML mang định dạng của bàn dịch (font, cỡ chữ, giãn dòng,
+  // căn lề, H1/H2/Quote, đậm/nghiêng/gạch chân) để dán vào Word là đúng kiểu đã chỉnh ở đây.
   const copyVi = async () => {
-    const text = [...box.current.querySelectorAll('.t-cell.vi')].map((c) => c.innerText.trim()).filter(Boolean).join('\n')
-    try { await navigator.clipboard.writeText(text); setMsg('Đã copy bản dịch!') } catch { setMsg('Copy thất bại') }
+    const cells = [...box.current.querySelectorAll('.t-cell.vi')]
+    const text = cells.map((c) => c.innerText.trim()).filter(Boolean).join('\n')
+    const t = settings.typo.vi
+    const html = viToWordHtml(cells.map((c) => c.innerHTML), t, fonts.find((f) => f.id === t.font)?.name)
+    try { await copyRich(html, text); setMsg('Đã copy bản dịch!') } catch { setMsg('Copy thất bại') }
     setTimeout(() => setMsg(''), 2000)
   }
   const importCols = cols // nhập được cả RAW, QT (nếu bật) và DỊCH
