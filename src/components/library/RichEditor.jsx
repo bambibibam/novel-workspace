@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import FormatToolbar from '../common/FormatToolbar.jsx'
 import { onPasteKeepFormat } from '../../utils/pasteKeepFormat.js'
 import { ellipsis } from '../../utils/autocorrect.js'
+import FindReplace, { useFindShortcut } from '../common/FindReplace.jsx'
 
 // Trình soạn thảo của Novel Library: định dạng chữ, heading, chèn ảnh (chỉnh cỡ + căn lề).
 // Heading: H0 (<h1>, tên quyển) in hoa + đậm; H1 (<h2>, tên chương) đậm + nghiêng; Quote in nghiêng. Văn bản mặc định căn đều.
@@ -13,6 +14,8 @@ export default function RichEditor({ initialHtml, onChange, toolbarExtra }) {
   const [initial] = useState(initialHtml)
   const [img, setImg] = useState(null)
   const [width, setWidth] = useState(60)
+  const [find, setFind] = useState(null) // Ctrl+H: tìm & thay thế
+  useFindShortcut(setFind)
   const emit = () => onChange(edRef.current.innerHTML)
 
   const insertImage = (e) => {
@@ -51,6 +54,7 @@ export default function RichEditor({ initialHtml, onChange, toolbarExtra }) {
       <div ref={edRef} className="editor" contentEditable suppressContentEditableWarning spellCheck={false}
         onPaste={onPasteKeepFormat} onKeyDown={ellipsis} onClick={pick} onInput={emit}
         dangerouslySetInnerHTML={{ __html: initial }} />
+      {find && <FindReplace open={find} scopes={[{ id: 'ed', label: 'chương', selector: '.editor' }]} onClose={() => setFind(null)} />}
     </section>
   )
 }

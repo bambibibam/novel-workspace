@@ -5,6 +5,7 @@ import TypographyPanel from '../components/common/TypographyPanel.jsx'
 import { useSettings } from '../context/SettingsContext.jsx'
 import { typoVars } from '../utils/typography.js'
 import { useFonts } from '../context/FontsContext.jsx'
+import FindReplace, { useFindShortcut } from '../components/common/FindReplace.jsx'
 import { viToWordHtml, copyRich } from '../utils/copyForWord.js'
 import AbbrPanel from '../components/translation/AbbrPanel.jsx'
 import NamesPanel from '../components/translation/NamesPanel.jsx'
@@ -91,6 +92,8 @@ export default function TranslationDeskPage({ active }) {
   const [abbrOpen, setAbbrOpen] = useState(false)
   const [namesOpen, setNamesOpen] = useState(false)
   const [typoOpen, setTypoOpen] = useState(false)
+  const [find, setFind] = useState(null) // Ctrl+H: tìm & thay thế
+  useFindShortcut(setFind)
 
   // Nạp danh sách truyện + chương và mở truyện/chương mong muốn (mặc định: nơi mở gần nhất)
   const loadAll = async (pref) => {
@@ -422,6 +425,7 @@ export default function TranslationDeskPage({ active }) {
           </div>
         </>
       )}
+      {find && <FindReplace open={find} scopes={cols.map((c) => ({ id: c, label: titles[c], selector: `.t-cell.${c}` }))} onClose={() => setFind(null)} />}
       {typoOpen && <TypographyPanel areas={cols} onClose={() => setTypoOpen(false)} />}
       {namesOpen && <NamesPanel books={books} curBook={cur.p} onClose={() => setNamesOpen(false)} />}
       {abbrOpen && <AbbrPanel books={books} curBook={cur.p} onClose={() => setAbbrOpen(false)} />}
