@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import TranslationRow from '../components/translation/TranslationRow.jsx'
 import ImportPanel from '../components/translation/ImportPanel.jsx'
 import TypographyPanel from '../components/common/TypographyPanel.jsx'
@@ -220,7 +221,12 @@ export default function TranslationDeskPage({ active }) {
 
   // ---- Thao tác hàng: thêm / xóa / gộp / tách. Mỗi thao tác chỉ đụng vào hàng được chọn. ----
   const [notice, setNotice] = useState(null)
-  const tell = (m, ok = false) => { setNotice({ m, ok }); setTimeout(() => setNotice(null), Math.max(3500, m.length * 70)) }
+  const [fabNote, setFabNote] = useState(null), fabArmed = useRef(false), [fabBusy, setFabBusy] = useState(false)
+  const [fabSlot, setFabSlot] = useState(null)
+  useEffect(() => { setFabSlot(document.getElementById('fab-slot')) }, [])
+  const tell = (m, ok = false) => {
+    if (fabArmed.current) { fabArmed.current = false; setFabNote({ m, ok }); setTimeout(() => setFabNote(null), Math.max(3500, m.length * 70)) } // nút S nổi: cho thấy kết quả dù đang cuộn xa
+    setNotice({ m, ok }); setTimeout(() => setNotice(null), Math.max(3500, m.length * 70)) }
   // Ghi nội dung ô đang gõ dở vào dữ liệu trước khi thao tác (vì ô chỉ lưu khi rời đi)
   const syncActive = () => {
     const a = document.activeElement
@@ -363,6 +369,13 @@ export default function TranslationDeskPage({ active }) {
     } catch (e) { tell('Lưu vào kệ thất bại: ' + e.message) }
   }
 
+  // Nút tròn "S" nổi (xuyên suốt khi cuộn): lưu chương vào kệ, giống nút "lưu chương vào kệ" trên thanh dự án
+  const fabSave = async () => {
+    if (fabBusy) return
+    fabArmed.current = true; setFabBusy(true)
+    try { await saveToShelf() } finally { fabArmed.current = false; setFabBusy(false) }
+  }
+
   const nRaw = rows.filter((r) => hasText(r.raw)).length
   const nQt = rows.filter((r) => hasText(r.qt)).length
   const mismatch = qt && nRaw > 0 && nQt > 0 && nRaw !== nQt
@@ -425,6 +438,11 @@ export default function TranslationDeskPage({ active }) {
           </div>
         </>
       )}
+      {active && cur.c && fabSlot && createPortal(
+        <div className="fab-wrap">
+          {fabNote && <div className={'fab-note ' + (fabNote.ok ? 'ok' : 'warn')}>{fabNote.m}</div>}
+          <button className="fab fab-s" title="Lưu chương vào kệ" aria-label="Lưu chương vào kệ" disabled={fabBusy} onClick={fabSave}>{fabBusy ? '…' : 'S'}</button>
+        </div>, fabSlot)}
       {find && <FindReplace open={find} scopes={cols.map((c) => ({ id: c, label: titles[c], selector: `.t-cell.${c}` }))} onClose={() => setFind(null)} />}
       {typoOpen && <TypographyPanel areas={cols} onClose={() => setTypoOpen(false)} />}
       {namesOpen && <NamesPanel books={books} curBook={cur.p} onClose={() => setNamesOpen(false)} />}

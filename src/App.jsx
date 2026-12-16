@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Navbar from './components/layout/Navbar.jsx'
 import SettingsPanel from './components/common/SettingsPanel.jsx'
+import BackToTop from './components/common/BackToTop.jsx'
 import HomePage from './pages/HomePage.jsx'
 import NovelLibraryPage from './pages/NovelLibraryPage.jsx'
 import ShelfPage from './pages/ShelfPage.jsx'
@@ -16,6 +17,7 @@ export default function App() {
   // Icon tab trình duyệt = ảnh đại diện ở trang chủ (áp dụng ngay khi mở web, ở mọi trang)
   useEffect(() => { dbGet('avatar').then(applyFavicon).catch(() => {}) }, [])
   return (
+    <>
     <div className="frame">
       <Navbar page={page} onNavigate={setPage} onOpenSettings={() => setShowSettings(true)} />
       <main className="content">
@@ -28,5 +30,8 @@ export default function App() {
       </main>
       {showSettings && <SettingsPanel onClose={() => setShowSettings(false)} />}
     </div>
+    {/* Cụm nút tròn nổi ở góc phải dưới: nút riêng của từng trang (vd. S của bàn dịch) nằm trên, về đầu trang nằm dưới */}
+    <div className="fab-stack"><div id="fab-slot" className="fab-slot" /><BackToTop /></div>
+    </>
   )
 }
