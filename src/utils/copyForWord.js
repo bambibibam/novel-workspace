@@ -40,7 +40,9 @@ export function viToWordHtml(cells, typo, fontName) {
   for (const html of cells) {
     for (const blk of cellToBlocks(html)) {
       const m = /^<(p|h1|h2|h3|h4|h5|h6|blockquote)(?: style="([^"]*)")?>([\s\S]*)<\/\1>$/.exec(blk)
-      if (m) out.push(mk(m[1], m[3], m[2]))
+      if (!m) continue
+      const inner = m[3].replace(/<img\b[^>]*>/gi, '') // ảnh không đi theo khi copy sang Word (chỉ chữ)
+      if (inner.replace(/<[^>]+>/g, '').trim()) out.push(mk(m[1], inner, m[2]))
     }
   }
   return out.join('')

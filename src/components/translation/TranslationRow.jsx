@@ -3,6 +3,7 @@ import { onPasteKeepFormat } from '../../utils/pasteKeepFormat.js'
 import { expandAbbr } from '../../utils/abbrExpand.js'
 import { ellipsis, capsAfterQuote, capsAfterCompose } from '../../utils/autocorrect.js'
 import { cellNav } from '../../utils/cellNav.js'
+import { cellHtml, stripSel } from '../../utils/cellHtml.js'
 
 // Ô soạn thảo: nội dung được ghi vào ô bằng tay và CHỈ khi khác với nội dung đang hiển thị. Nhờ vậy khi trạng thái được cập nhật
 // (rời ô, chuyển tab trình duyệt, chuyển trang) nội dung ô không bị ghi lại, nên con trỏ giữ nguyên vị trí.
@@ -10,8 +11,8 @@ function Cell({ html, ...props }) {
   const ref = useRef(null)
   useLayoutEffect(() => {
     const el = ref.current
-    if (el.innerHTML === html) return
-    if (!html && !el.innerText.trim()) return // ô trống mà trình duyệt để lại <br>: giữ nguyên
+    if (stripSel(el.innerHTML) === html) return // (dấu "đang chọn" của ảnh không tính)
+    if (!html && !el.innerText.trim() && !el.querySelector('img')) return // ô trống mà trình duyệt để lại <br>: giữ nguyên
     el.innerHTML = html
   }, [html])
   return <div ref={ref} contentEditable suppressContentEditableWarning spellCheck={false} {...props} />
@@ -41,7 +42,7 @@ export default function TranslationRow({ index, row, cols, onCellChange, ops, is
           onKeyDown={(e) => { if (cellNav(e)) return; if (c === 'vi') { ellipsis(e); expandAbbr(e) } }}
           onInput={c === 'vi' ? capsAfterQuote : undefined}
           onCompositionEnd={c === 'vi' ? capsAfterCompose : undefined}
-          onBlur={(e) => onCellChange(index, c, e.currentTarget.innerText.trim() ? e.currentTarget.innerHTML : '')} />
+          onBlur={(e) => onCellChange(index, c, cellHtml(e.currentTarget))} />
       ))}
     </div>
   )

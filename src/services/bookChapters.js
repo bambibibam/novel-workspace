@@ -1,7 +1,7 @@
 import { loadBook, saveBook, loadLibIndex, saveLibIndex } from './libraryStore.js'
 import { statsOf, fixChapterLevelsDom } from '../utils/segments.js'
 import { splitParagraphs } from '../utils/splitParagraphs.js'
-import { cellToBlocks } from '../utils/cellBlocks.js'
+import { cellToBlocks, splitWithImages } from '../utils/cellBlocks.js'
 import { uid } from './deskStore.js'
 
 // Làm việc với CHƯƠNG của một truyện. Chương = heading H1 (<h2>) trong nội dung truyện, mỗi heading mang một mã
@@ -83,9 +83,11 @@ export async function chapterAsCells(bookId, hid) {
     if (n.nodeType === 3) { if (n.textContent.trim()) cells.push(esc(n.textContent.trim())); continue }
     if (n.nodeType !== 1) continue
     const tag = n.tagName
-    if (tag === 'BLOCKQUOTE') splitParagraphs(n).forEach((p) => cells.push(`<blockquote>${p}</blockquote>`))
-    else if (tag === 'P' || tag === 'DIV') { const st = n.getAttribute('style'); splitParagraphs(n).forEach((p) => cells.push(st ? `<div style="${st}">${p}</div>` : p)) }
-    else if (tag === 'UL' || tag === 'OL') [...n.children].forEach((li) => splitParagraphs(li).forEach((p) => cells.push(p)))
+    const each = (el, fn) => splitWithImages(el).forEach((it) => cells.push(it.img ? it.img : fn(it.html))) // ảnh thành một ô riêng, đúng vị trí
+    if (tag === 'IMG') cells.push(splitWithImages(n.ownerDocument.createElement('div').appendChild(n.cloneNode(true)).parentNode)[0].img)
+    else if (tag === 'BLOCKQUOTE') each(n, (p) => `<blockquote>${p}</blockquote>`)
+    else if (tag === 'P' || tag === 'DIV') { const st = n.getAttribute('style'); each(n, (p) => (st ? `<div style="${st}">${p}</div>` : p)) }
+    else if (tag === 'UL' || tag === 'OL') [...n.children].forEach((li) => each(li, (p) => p))
     else if (tag === 'TABLE') [...n.rows].forEach((tr) => { if (tr.textContent.trim()) cells.push(esc(tr.textContent.trim())) })
     else if (/^H[3-6]$/.test(tag)) cells.push(n.outerHTML)
   }

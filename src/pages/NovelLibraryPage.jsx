@@ -13,8 +13,11 @@ import { getFontData } from '../services/fontStore.js'
 import { typoVars } from '../utils/typography.js'
 import { shrinkImage, coverThumb } from '../utils/image.js'
 import { parseBook, statsFrom, fixChapterLevels } from '../utils/segments.js'
-import { uid, deleteRows } from '../services/deskStore.js'
-import { dbGet, dbSet } from '../services/db.js'
+import { uid, deleteRows, rowsKey } from '../services/deskStore.js'
+import { pushUndo, snapshot, restore } from '../services/undoStack.js'
+import { loadAbbr, abbrNow, saveAbbr } from '../services/abbrStore.js'
+import { loadBookNames, saveBookNames } from '../services/namesStore.js'
+import { dbGet, dbSet, dbDel } from '../services/db.js'
 
 // Mã chương (data-hid trên heading <h2>) của một đoạn lớn, nếu có
 const segHid = (html) => { const m = /<h2\b[^>]*\bdata-hid="([^"]+)"/.exec(html); return m ? m[1] : null }
@@ -115,6 +118,22 @@ export default function NovelLibraryPage() {
     })()
   }, [])
 
+  // Sau khi hoàn tác một thao tác (Ctrl+Z toàn web): nạp lại danh sách + truyện đang mở từ kho
+  useEffect(() => {
+    const h = async (e) => {
+      cancelSave()
+      const idx = await loadLibIndex()
+      if (!idx.length) return
+      listRef.current = idx; setList(idx)
+      const f = e.detail && e.detail.focus, want = (f && f.p) || (bookRef.current && bookRef.current.id)
+      const id = idx.some((x) => x.id === want) ? want : idx[0].id
+      const b = await loadBook(id)
+      if (b) show(b, lastRef.current.pos[id])
+    }
+    window.addEventListener('app-undo', h)
+    return () => window.removeEventListener('app-undo', h)
+  }, [])
+
   // Rời trang thì lưu ngay phần chưa lưu (tránh ghi đè muộn lên dữ liệu mới từ nơi khác)
   useEffect(() => () => { flush() }, [])
 
@@ -127,11 +146,21 @@ export default function NovelLibraryPage() {
     putList([...listRef.current, { id: b.id, title: b.title }]); show(b)
   }
   const removeBook = async () => {
-    if (!window.confirm(`Xóa truyện "${book.title}" cùng toàn bộ file và nội dung? Không thể hoàn tác.`)) return
-    cancelSave(); await deleteBook(book.id)
-    let idx = listRef.current.filter((x) => x.id !== book.id)
-    if (!idx.length) { const b = newBook(uid(), 'truyện mới'); await saveBook(b); idx = [{ id: b.id, title: b.title }] }
+    if (!window.confirm(`Xóa truyện "${book.title}" cùng toàn bộ file và nội dung? Vừa xóa xong, nhấn Ctrl+Z (hoặc nút "hoàn tác") để lấy lại.`)) return
+    await flush()
+    const id = book.id, title = book.title
+    const snap = await snapshot(['book:' + id, 'libIndex'])
+    await loadAbbr(); const abbr = { ...abbrNow(id) }; const names = await loadBookNames(id)
+    cancelSave(); await deleteBook(id)
+    let idx = listRef.current.filter((x) => x.id !== id), created = null
+    if (!idx.length) { const b = newBook(uid(), 'truyện mới'); created = b.id; await saveBook(b); idx = [{ id: b.id, title: b.title }] }
     putList(idx); show(await loadBook(idx[0].id))
+    pushUndo(`xóa truyện "${title}"`, async () => {
+      await restore(snap)
+      if (created) await dbDel('book:' + created) // truyện trống tạo thay thế khi xóa truyện cuối cùng
+      if (Object.keys(abbr).length) await saveAbbr(id, abbr)
+      await saveBookNames(id, names)
+    }, { p: id })
   }
   const setInfo = (field, value) => {
     update({ [field]: value })
@@ -194,9 +223,12 @@ export default function NovelLibraryPage() {
     const chap = h.level === 1
     const hid = chap ? segHid(segs[h.seg].html) : null
     const ask = chap
-      ? `Xóa chương "${h.text}"? Toàn bộ nội dung của chương này sẽ bị xóa khỏi truyện, cùng bản RAW/QT/DỊCH của nó ở Translation Desk. Không thể hoàn tác.`
-      : `Xóa heading quyển "${h.text}"? Chỉ heading này và phần nội dung ngay dưới nó bị xóa, các chương bên dưới vẫn giữ nguyên. Không thể hoàn tác.`
+      ? `Xóa chương "${h.text}"? Toàn bộ nội dung của chương này sẽ bị xóa khỏi truyện, cùng bản RAW/QT/DỊCH của nó ở Translation Desk. Vừa xóa xong, nhấn Ctrl+Z (hoặc nút "hoàn tác") để lấy lại.`
+      : `Xóa heading quyển "${h.text}"? Chỉ heading này và phần nội dung ngay dưới nó bị xóa, các chương bên dưới vẫn giữ nguyên. Vừa xóa xong, nhấn Ctrl+Z (hoặc nút "hoàn tác") để lấy lại.`
     if (!window.confirm(ask)) return
+    await flush()
+    const bid = bookRef.current.id, label = `${chap ? 'chương' : 'heading'} "${h.text}"`
+    const snap = await snapshot(['book:' + bid, 'libIndex', ...(hid ? [rowsKey('zh', bid, hid), rowsKey('en', bid, hid)] : [])])
     const gone = new Set([h.seg])
     if (hid) segs.forEach((x, i) => { // heading quyển gắn riêng cho chương này (data-for) đi theo chương
       if (i === h.seg || !x.html.includes(`data-for="${hid}"`)) return
@@ -210,6 +242,7 @@ export default function NovelLibraryPage() {
     const content = keep.map((i) => segs[i].html).join('')
     update({ content })
     if (hid) { try { await deleteRows('zh', bookRef.current.id, hid); await deleteRows('en', bookRef.current.id, hid) } catch { tell('Đã xóa chương nhưng chưa xóa hết bản RAW/QT/DỊCH ở bàn dịch.') } }
+    pushUndo(`xóa ${label}`, () => restore(snap), { p: bid })
     refreshToc(content)
     if (v.mode === 'all' || !keep.length) return openAll()
     // Đang soạn phần nào thì giữ nguyên phần đó; nếu chính phần đó bị xóa thì chuyển sang phần liền sau (hoặc phần cuối)

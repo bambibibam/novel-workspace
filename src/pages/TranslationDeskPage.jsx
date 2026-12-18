@@ -8,19 +8,23 @@ import { typoVars } from '../utils/typography.js'
 import { useFonts } from '../context/FontsContext.jsx'
 import FindReplace, { useFindShortcut } from '../components/common/FindReplace.jsx'
 import { viToWordHtml, copyRich } from '../utils/copyForWord.js'
+import { shrinkImage } from '../utils/image.js'
+import { cellHtml } from '../utils/cellHtml.js'
+import { pushUndo, snapshot, restore, keysWhere } from '../services/undoStack.js'
+import { loadBookNames, saveBookNames } from '../services/namesStore.js'
 import AbbrPanel from '../components/translation/AbbrPanel.jsx'
 import NamesPanel from '../components/translation/NamesPanel.jsx'
 import ProjectBar from '../components/translation/ProjectBar.jsx'
-import { loadAbbr, setAbbrBook } from '../services/abbrStore.js'
+import { loadAbbr, setAbbrBook, abbrNow, saveAbbr } from '../services/abbrStore.js'
 import { loadLibIndex, createBook, removeBookEverywhere } from '../services/libraryStore.js'
 import { chapterAsCells } from '../services/bookChapters.js'
-import { ensureChapterIds, chapterHasBody, putChapterContent, addChapterHeading, removeChapter, renameBookTitle, syncChapterVol, insertChapterAfter } from '../services/bookChapters.js'
+import { serial, ensureChapterIds, chapterHasBody, putChapterContent, addChapterHeading, removeChapter, renameBookTitle, syncChapterVol, insertChapterAfter } from '../services/bookChapters.js'
 import { docxTableToRows } from '../services/docxTable.js'
 import { migrateDesk, mergeLangDesks } from '../services/deskMigrate.js'
-import { blankRow, loadDeskState, saveDeskState, loadRows, saveRows, deleteRows } from '../services/deskStore.js'
+import { blankRow, rowsKey, loadDeskState, saveDeskState, loadRows, saveRows, deleteRows } from '../services/deskStore.js'
 import FormatToolbar from '../components/common/FormatToolbar.jsx'
 
-const hasText = (html) => html.replace(/<[^>]+>/g, '').trim() !== ''
+const hasText = (html) => html.replace(/<(?!img)[^>]+>/g, '').trim() !== '' || /<img/i.test(html) // ô chỉ có ảnh cũng là có nội dung
 // Bộ đếm: RAW tiếng Trung đếm chữ Hán; các cột còn lại đếm từ (tách theo khoảng trắng, như Word)
 const plain = (h) => h.replace(/<(?:br|\/?(?:p|div|h[1-6]|blockquote))\b[^>]*>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
 const countHan = (t) => (t.match(/\p{Script=Han}/gu) || []).length
@@ -69,7 +73,7 @@ export default function TranslationDeskPage({ active }) {
   const liveRows = () => {
     const rows = dataRef.current.rows.map((r) => ({ ...r }))
     if (box.current && box.current.dataset.chap === dataRef.current.c)
-      box.current.querySelectorAll('.t-cell').forEach((c) => { const i = +c.dataset.row; if (rows[i]) rows[i][c.dataset.col] = c.innerText.trim() ? c.innerHTML : '' })
+      box.current.querySelectorAll('.t-cell').forEach((c) => { const i = +c.dataset.row; if (rows[i]) rows[i][c.dataset.col] = cellHtml(c) })
     return rows
   }
   const syncHeads = async (p, c) => {
@@ -87,13 +91,15 @@ export default function TranslationDeskPage({ active }) {
   }
   const cancelSave = () => { clearTimeout(timer.current); pending.current = false }
   const setRows = (fn) => { const next = { ...dataRef.current, rows: fn(dataRef.current.rows) }; dataRef.current = next; setData(next); schedule() }
-  const showData = (d) => { dataRef.current = d; setData(d); setDone({}); setChips({}); setOpen(null) }
+  const showData = (d) => { dataRef.current = d; setData(d); setDone({}); setChips({}); setOpen(null); setImg(null) }
   const setSt = (fn) => { const n = fn(stRef.current); stRef.current = n; setStRaw(n); saveDeskState(lang, n) }
 
   const [abbrOpen, setAbbrOpen] = useState(false)
   const [namesOpen, setNamesOpen] = useState(false)
   const [typoOpen, setTypoOpen] = useState(false)
   const [find, setFind] = useState(null) // Ctrl+H: tìm & thay thế
+  const [img, setImg] = useState(null), [imgW, setImgW] = useState(100) // ảnh đang chọn trong ô DỊCH
+  const imgFile = useRef(null), imgTarget = useRef(null)
   useFindShortcut(setFind)
 
   // Nạp danh sách truyện + chương và mở truyện/chương mong muốn (mặc định: nơi mở gần nhất)
@@ -124,6 +130,18 @@ export default function TranslationDeskPage({ active }) {
       await loadAll(s.current || {})
       ready.current = true
     })()
+  }, [])
+  // Sau khi hoàn tác một thao tác (Ctrl+Z toàn web): nạp lại trạng thái + dữ liệu từ kho, mở đúng chương được khôi phục
+  useEffect(() => {
+    const h = async (e) => {
+      if (!ready.current) return
+      cancelSave()
+      const s = await loadDeskState(lang); stRef.current = s; setStRaw(s)
+      const d = dataRef.current, f = e.detail && e.detail.focus
+      await loadAll(f || { p: d && d.p, c: d && d.c })
+    }
+    window.addEventListener('app-undo', h)
+    return () => window.removeEventListener('app-undo', h)
   }, [])
   // Mỗi lần mở lại trang: lưu phần dở, rồi nạp lại để thấy truyện/chương mới tạo ở nơi khác
   useEffect(() => { if (active && ready.current) flush().then(() => loadAll(cur)).then(restoreCaret) }, [active])
@@ -183,15 +201,32 @@ export default function TranslationDeskPage({ active }) {
       await renameBookTitle(cur.p, name.trim()); loadAll(cur)
     },
     deleteBook: async () => {
-      if (!window.confirm(`Xóa truyện "${bookTitle}"? Truyện sẽ bị xóa khỏi kệ sách và Novel Library cùng toàn bộ nội dung và bản RAW/QT/DỊCH ở cả hai bàn dịch. Không thể hoàn tác.`)) return
+      if (!window.confirm(`Xóa truyện "${bookTitle}"? Truyện sẽ bị xóa khỏi kệ sách và Novel Library cùng toàn bộ nội dung và bản RAW/QT/DỊCH ở cả hai bàn dịch. Vừa xóa xong, nhấn Ctrl+Z (hoặc nút "hoàn tác") để lấy lại.`)) return
+      const p = cur.p, title = bookTitle
+      syncActive(); await flush()
+      // Chụp lại mọi thứ của truyện trước khi xóa để hoàn tác được: nội dung, danh sách kệ, bản RAW/QT/DỊCH, gõ tắt, bảng tên
+      const rowKeys = await keysWhere((k) => typeof k === 'string' && (k.startsWith(`desk:zh:${p}:`) || k.startsWith(`desk:en:${p}:`)))
+      const snap = await snapshot(['book:' + p, 'libIndex', ...rowKeys])
+      await loadAbbr(); const abbr = { ...abbrNow(p) }; const names = await loadBookNames(p)
       cancelSave()
-      for (const ch of chapters) { await deleteRows('zh', cur.p, ch.id); await deleteRows('en', cur.p, ch.id) }
-      await removeBookEverywhere(cur.p); loadAll({})
+      for (const ch of chapters) { await deleteRows('zh', p, ch.id); await deleteRows('en', p, ch.id) }
+      await removeBookEverywhere(p)
+      pushUndo(`xóa truyện "${title}"`, async () => {
+        await serial(() => restore(snap))
+        if (Object.keys(abbr).length) await saveAbbr(p, abbr)
+        await saveBookNames(p, names)
+      }, { p })
+      loadAll({})
     },
     deleteChapter: async () => {
-      if (!window.confirm(`Xóa chương "${chapTitle}"? Chương sẽ bị xóa khỏi truyện (cả nội dung trong Novel Library) cùng bản RAW/QT/DỊCH ở cả hai bàn dịch. Không thể hoàn tác.`)) return
-      cancelSave(); await deleteRows('zh', cur.p, cur.c); await deleteRows('en', cur.p, cur.c)
-      await removeChapter(cur.p, cur.c); loadAll({ p: cur.p })
+      if (!window.confirm(`Xóa chương "${chapTitle}"? Chương sẽ bị xóa khỏi truyện (cả nội dung trong Novel Library) cùng bản RAW/QT/DỊCH ở cả hai bàn dịch. Vừa xóa xong, nhấn Ctrl+Z (hoặc nút "hoàn tác") để lấy lại.`)) return
+      const p = cur.p, c = cur.c, title = chapTitle
+      syncActive(); await flush()
+      const snap = await snapshot(['book:' + p, 'libIndex', rowsKey('zh', p, c), rowsKey('en', p, c)])
+      cancelSave(); await deleteRows('zh', p, c); await deleteRows('en', p, c)
+      await removeChapter(p, c)
+      pushUndo(`xóa chương "${title}"`, () => serial(() => restore(snap)), { p, c })
+      loadAll({ p })
     },
   }
   const [open, setOpen] = useState(null)   // 'raw' | 'qt' | null: khung dán nào đang mở
@@ -231,7 +266,7 @@ export default function TranslationDeskPage({ active }) {
   const syncActive = () => {
     const a = document.activeElement
     if (!a || a.dataset.col === undefined) return
-    const i = +a.dataset.row, col = a.dataset.col, html = a.innerText.trim() ? a.innerHTML : ''
+    const i = +a.dataset.row, col = a.dataset.col, html = cellHtml(a)
     if (dataRef.current.rows[i] && dataRef.current.rows[i][col] !== html) setRows((r) => r.map((x, k) => (k === i ? { ...x, [col]: html } : x)))
   }
   const ops = {
@@ -360,9 +395,17 @@ export default function TranslationDeskPage({ active }) {
     try {
       const had = await chapterHasBody(cur.p, cur.c)
       if (had === null) { tell('Không tìm thấy chương trong truyện (có thể đã bị xóa ở Novel Library).'); return }
-      if (had === 'img' && !window.confirm('Chương này có ẢNH trong truyện. Bàn dịch chỉ chứa chữ nên lưu từ đây sẽ làm MẤT ảnh của chương. Tiếp tục?')) return
+      if (had === 'img' && !items.some((h) => /<img/i.test(h)) && !window.confirm('Chương này có ẢNH trong truyện. Cột DỊCH ở đây chưa có ảnh nào nên lưu từ đây sẽ làm MẤT ảnh của chương (hãy chèn lại ảnh bằng nút "＋ ảnh" nếu cần). Tiếp tục?')) return
       if (had === true && !window.confirm('Chương này đã có nội dung trong truyện. Lưu lại sẽ THAY nội dung đó (kể cả những chỉnh sửa bạn đã làm ở Novel Library). RAW, QT, DỊCH ở đây vẫn được giữ nguyên. Tiếp tục?')) return
+      const p = cur.p, c = cur.c, title = chapTitle, prevSaved = stRef.current.saved[c]
+      const snap = await snapshot(['book:' + p, 'libIndex']) // bản truyện TRƯỚC khi lưu, để hoàn tác được
       const { hasTitle } = await putChapterContent(cur.p, cur.c, items)
+      pushUndo(`lưu chương "${title}" vào kệ`, async () => {
+        await serial(() => restore(snap))
+        const s0 = await loadDeskState(lang), saved = { ...s0.saved }
+        if (prevSaved) saved[c] = prevSaved; else delete saved[c]
+        await saveDeskState(lang, { ...s0, saved })
+      }, { p, c })
       setChapters(await ensureChapterIds(cur.p)) // tên chương có thể vừa đổi
       setSt((s) => ({ ...s, saved: { ...s.saved, [cur.c]: Date.now() } }))
       tell('Đã lưu chương vào kệ sách.' + (hasTitle ? '' : ' Chưa có ô định dạng H1 nên tên chương giữ nguyên trong mục lục.'), true)
@@ -374,6 +417,48 @@ export default function TranslationDeskPage({ active }) {
     if (fabBusy) return
     fabArmed.current = true; setFabBusy(true)
     try { await saveToShelf() } finally { fabArmed.current = false; setFabBusy(false) }
+  }
+
+  // ---- Ảnh trong cột DỊCH: chèn (＋ ảnh), bấm vào ảnh để chỉnh cỡ / căn lề / xóa. Lưu chương vào kệ thì ảnh vào Novel Library đúng vị trí. ----
+  const selectImg = (el) => {
+    box.current && box.current.querySelectorAll('img.sel').forEach((i) => i.classList.remove('sel'))
+    if (el) { el.classList.add('sel'); setImgW(parseInt(el.style.width) || 100) }
+    setImg(el)
+  }
+  const commitImg = () => { const cell = img && img.closest('.t-cell'); if (cell) changeCell(+cell.dataset.row, cell.dataset.col, cellHtml(cell)) }
+  const resizeImg = (v) => { setImgW(v); if (img) { img.style.width = v + '%'; commitImg() } }
+  const alignImg = (a) => { if (!img) return; img.style.display = 'block'; img.style.marginLeft = a === 'left' ? '0' : 'auto'; img.style.marginRight = a === 'right' ? '0' : 'auto'; commitImg() }
+  const removeImg = () => { if (!img) return; const cell = img.closest('.t-cell'); img.remove(); if (cell) changeCell(+cell.dataset.row, cell.dataset.col, cellHtml(cell)); setImg(null) }
+  // Nhớ chỗ con trỏ (trong ô DỊCH) trước khi mở hộp chọn file, vì mở hộp thoại làm mất con trỏ
+  const pickImage = (e) => {
+    e.preventDefault()
+    const sel = window.getSelection(); let t = null
+    if (sel.rangeCount) {
+      const n = sel.anchorNode, el = n && (n.nodeType === 3 ? n.parentElement : n), cell = el && el.closest && el.closest('.t-cell.vi')
+      if (cell && box.current && box.current.contains(cell)) t = { cell, range: sel.getRangeAt(0).cloneRange() }
+    }
+    imgTarget.current = t
+    imgFile.current.click()
+  }
+  const insertImage = async (e) => {
+    const f = e.target.files[0]; e.target.value = ''
+    if (!f) return
+    if (!/^image\//.test(f.type)) { tell('Chỉ nhận file ảnh.'); return }
+    try {
+      const src = await shrinkImage(f, 1600)
+      const html = `<img src="${src}" style="display:block;width:60%;margin:8px auto">`
+      const t = imgTarget.current
+      if (t && t.cell.isConnected) { // chèn tại con trỏ trong ô DỊCH
+        t.cell.focus({ preventScroll: true })
+        const s0 = window.getSelection(); s0.removeAllRanges(); s0.addRange(t.range)
+        document.execCommand('insertHTML', false, html)
+        syncActive()
+      } else { // không có con trỏ trong ô DỊCH: thêm hàng mới chứa ảnh, ngay dưới hàng đang làm việc (hoặc cuối chương)
+        const d = dataRef.current, k = caret.current && caret.current.p === d.p && caret.current.c === d.c ? caret.current.row : d.rows.length - 1
+        setRows((r) => [...r.slice(0, k + 1), { ...blankRow(), vi: html }, ...r.slice(k + 1)])
+      }
+      tell('Đã chèn ảnh vào cột DỊCH. Bấm vào ảnh để chỉnh cỡ / căn lề.', true)
+    } catch (x) { tell('Không chèn được ảnh: ' + x.message) }
   }
 
   const nRaw = rows.filter((r) => hasText(r.raw)).length
@@ -424,12 +509,24 @@ export default function TranslationDeskPage({ active }) {
           {open && <ImportPanel key={open} label={titles[open]} hasData={rows.some((r) => hasText(r[open]))} onImport={(p) => importCol(open, p)} onClose={() => setOpen(null)} />}
           {mismatch && <p className="warn-box">⚠ Số đoạn RAW ({nRaw}) và QT ({nQt}) không khớp. Các đoạn được xếp theo thứ tự hàng, hãy kiểm tra và chỉnh tay chỗ bị lệch.</p>}
           <FormatToolbar className="desk-bar" scope=".t-cell.vi" blocks onBeforeBlock={beforeBlock} onAfterBlock={afterBlock}>
+            <button className="btn small" onMouseDown={pickImage} title="Chèn ảnh vào ô DỊCH tại con trỏ (không có con trỏ thì thêm hàng mới chứa ảnh)">＋ ảnh</button>
+            <input ref={imgFile} type="file" accept="image/*" hidden onChange={insertImage} />
+            {img && (
+              <span className="img-bar">
+                ảnh đang chọn:
+                <input type="range" min="10" max="100" value={imgW} onChange={(e) => resizeImg(+e.target.value)} /> {imgW}%
+                <button className="fmt-btn" onMouseDown={(e) => { e.preventDefault(); alignImg('left') }} title="Căn trái">⇤</button>
+                <button className="fmt-btn" onMouseDown={(e) => { e.preventDefault(); alignImg('center') }} title="Căn giữa">↔</button>
+                <button className="fmt-btn" onMouseDown={(e) => { e.preventDefault(); alignImg('right') }} title="Căn phải">⇥</button>
+                <button className="fmt-btn" onMouseDown={(e) => { e.preventDefault(); removeImg() }} title="Xóa ảnh">✕ xóa ảnh</button>
+              </span>
+            )}
             <button className="btn small copy-btn" onClick={copyVi}>{msg || 'copy bản dịch'}</button>
             <button className="btn small ghost" onClick={() => setNamesOpen(true)}>bảng tên</button>
             <button className="btn small ghost" onClick={() => setAbbrOpen(true)}>gõ tắt</button>
             <button className="btn small ghost" onClick={() => setTypoOpen(true)}>font &amp; chữ</button>
           </FormatToolbar>
-          <div ref={box} data-chap={data.c} style={{ '--n': cols.length, ...typoVars(settings.typo, cols) }} onInput={() => { pending.current = true; setStatus('dirty'); scheduleHeadSync() }}>
+          <div ref={box} data-chap={data.c} onClick={(e) => selectImg(e.target.tagName === 'IMG' && e.target.closest('.t-cell.vi') ? e.target : null)} style={{ '--n': cols.length, ...typoVars(settings.typo, cols) }} onInput={() => { pending.current = true; setStatus('dirty'); scheduleHeadSync() }}>
             <div className="t-head"><div />{cols.map((c) => (
               <div key={c} className="t-title">{titles[c]}{c !== 'qt' && <span className="count">{fmt(counts[c].n)} {counts[c].unit}</span>}</div>
             ))}</div>
