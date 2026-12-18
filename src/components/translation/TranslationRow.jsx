@@ -25,6 +25,8 @@ function Cell({ html, ...props }) {
 export default function TranslationRow({ index, row, cols, onCellChange, ops, isLast }) {
   return (
     <div className="t-row">
+      {/* Chỉ hàng đầu tiên: rê chuột vào hàng thì hiện nút thêm hàng mới Ở TRÊN (các hàng khác đã có nút ＋ thêm bên dưới) */}
+      {index === 0 && <button className="t-add-top" title="Thêm hàng mới lên trên hàng đầu tiên" onClick={() => ops.addTop()}>＋ thêm hàng ở trên</button>}
       <div className="t-num">
         <span>{index + 1}</span>
         <div className="t-ops">

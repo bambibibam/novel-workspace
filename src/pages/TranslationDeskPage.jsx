@@ -271,6 +271,7 @@ export default function TranslationDeskPage({ active }) {
   }
   const ops = {
     add: (i) => { syncActive(); setRows((r) => [...r.slice(0, i + 1), blankRow(), ...r.slice(i + 1)]) },
+    addTop: () => { syncActive(); setRows((r) => [blankRow(), ...r]) }, // thêm hàng trống lên trên hàng đầu tiên
     del: (i) => {
       syncActive()
       const row = dataRef.current.rows[i]
