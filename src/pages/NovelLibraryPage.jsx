@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import RichEditor from '../components/library/RichEditor.jsx'
 import { docxToHtml } from '../services/docx.js'
 import { loadLibIndex, saveLibIndex, loadBook, saveBook, deleteBook, newBook } from '../services/libraryStore.js'
@@ -46,6 +47,18 @@ export default function NovelLibraryPage() {
   const fileInput = useRef(null)
   const coverInput = useRef(null)
 
+  // Nút tròn "S" nổi (cùng cụm với nút về đầu trang): lưu ngay truyện đang mở, không hỏi xác nhận
+  const [fabSlot, setFabSlot] = useState(null), [fabNote, setFabNote] = useState(null), [fabBusy, setFabBusy] = useState(false), fabTimer = useRef(null)
+  useEffect(() => { setFabSlot(document.getElementById('fab-slot')); return () => clearTimeout(fabTimer.current) }, [])
+  const saveNow = async () => {
+    if (fabBusy || !bookRef.current) return
+    setFabBusy(true); clearTimeout(timer.current); pending.current = false; setStatus('saving')
+    let note
+    try { await saveBook(bookRef.current); setStatus('saved'); note = { m: 'Đã lưu.', ok: true } }
+    catch (e) { setStatus('error'); note = { m: 'Lưu thất bại: ' + (e && e.message ? e.message : 'lỗi không rõ') + '.', ok: false } }
+    setFabBusy(false); setFabNote(note)
+    clearTimeout(fabTimer.current); fabTimer.current = setTimeout(() => setFabNote(null), 2500)
+  }
   const tell = (m) => { setNotice(m); setTimeout(() => setNotice(''), 4000) }
   const setView = (v) => { viewRef.current = v; setViewState(v) }
   const putList = (l) => { listRef.current = l; setList(l); saveLibIndex(l) }
@@ -382,6 +395,11 @@ export default function NovelLibraryPage() {
             <button className="fmt-btn" disabled={view.mode === 'all'} onClick={openAll}>soạn thảo toàn bộ</button>
           </>
         )} />
+      {book && fabSlot && createPortal(
+        <div className="fab-wrap">
+          {fabNote && <div className={'fab-note ' + (fabNote.ok ? 'ok' : 'warn')}>{fabNote.m}</div>}
+          <button className="fab fab-s" title="Lưu ngay" aria-label="Lưu ngay" disabled={fabBusy} onClick={saveNow}>{fabBusy ? '…' : 'S'}</button>
+        </div>, fabSlot)}
       {vt && <VtExportModal bookId={book.id} chapters={vt} busy={busy} onExport={exportVt} onClose={() => setVt(null)} />}
       {typoOpen && <TypographyPanel areas={['lib']} onClose={() => setTypoOpen(false)} />}
     </div>

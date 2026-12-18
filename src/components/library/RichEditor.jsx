@@ -39,18 +39,18 @@ export default function RichEditor({ initialHtml, onChange, toolbarExtra }) {
       <h3>soạn thảo</h3>
       <FormatToolbar blocks scope=".editor">
         <button className="fmt-btn" onMouseDown={(e) => { e.preventDefault(); fileRef.current.click() }}>＋ ảnh</button>
+        {img && (
+          <span className="img-bar">
+            ảnh đang chọn:
+            <input type="range" min="10" max="100" value={width} onChange={(e) => resize(e.target.value)} /> {width}%
+            <button className="fmt-btn" onMouseDown={(e) => { e.preventDefault(); align('left') }} title="Căn trái">⇤</button>
+            <button className="fmt-btn" onMouseDown={(e) => { e.preventDefault(); align('center') }} title="Căn giữa">↔</button>
+            <button className="fmt-btn" onMouseDown={(e) => { e.preventDefault(); align('right') }} title="Căn phải">⇥</button>
+          </span>
+        )}
         {toolbarExtra}
       </FormatToolbar>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={insertImage} />
-      {img && (
-        <div className="fmt-bar">
-          <span>ảnh đang chọn:</span>
-          <input type="range" min="10" max="100" value={width} onChange={(e) => resize(e.target.value)} /> {width}%
-          <button className="fmt-btn" onClick={() => align('left')}>⇤</button>
-          <button className="fmt-btn" onClick={() => align('center')}>↔</button>
-          <button className="fmt-btn" onClick={() => align('right')}>⇥</button>
-        </div>
-      )}
       <div ref={edRef} className="editor" contentEditable suppressContentEditableWarning spellCheck={false}
         onPaste={onPasteKeepFormat} onKeyDown={ellipsis} onClick={pick} onInput={emit}
         dangerouslySetInnerHTML={{ __html: initial }} />
